@@ -1,11 +1,12 @@
 # KVK Uyum Yönetim Sistemi — Mimari
 
-Sürüm 0.3 · 2026-11-19 · İlk sürüm 0.1 (2026-10-05) *KVKK - İş Gereksinimleri Version 0.2* belgesine dayanıyordu; bu sürüm sistemin
-bugünkü hâlini (main, PR #66 dahil) anlatır. 0.2'den (2026-11-04) bu yana değişenler en sondaki [Sürüm geçmişi](#9-sürüm-geçmişi) bölümündedir.
+Sürüm 0.4 · 2026-11-29 · İlk sürüm 0.1 (2026-10-05) *KVKK - İş Gereksinimleri Version 0.2* belgesine dayanıyordu; bu sürüm sistemin
+bugünkü hâlini (main, PR #70 dahil) anlatır. 0.3'ten (2026-11-19) bu yana değişenler en sondaki [Sürüm geçmişi](#9-sürüm-geçmişi) bölümündedir.
 
 Durum: 2026-11-14'ten beri ilk müşteriyle (Mes İş Sağlığı Güvenliği) pilot kullanım sürüyor.
 
 Canlı ortam: **https://kvkuyum.com.tr** (Türkiye'de bir VPS, Ubuntu 24.04, Docker Compose). Kurulum: [CANLI-KURULUM.md](CANLI-KURULUM.md).
+Kullanım Kılavuzu PDF'i: **https://kvkuyum.com.tr/kullanim-kilavuzu.pdf** (giriş ekranından ve panel menüsünden bağlantı; yenileme: `tools/kilavuz-pdf/`).
 
 ## 1. Teknoloji
 
@@ -76,8 +77,14 @@ kvkk-uyum/
 - **Dokümanlar:** Şablon kuruluş bilgileriyle (`{{kurum.unvan}}` vb.) doldurulur, sürüm 1 taslak olarak kaydedilir; Word'de düzenlenip yeni
   sürüm olarak yüklenebilir. Sorumlu sürümü Yöneticinin onayına gönderir, onaylanan sürüm yayına girer. Yayın tarihi ve revizyon no
   sistem tarafından doldurulmaz. "Çalışanlar görebilsin" işaretli yayındaki dokümanlar Eğitim Portalında görünür.
-  - "Hepsini oluştur" kartı yalnızca kuruluşun hiç dokümanı yokken (ilk kurulum) çıkar ve opsiyonel AYM-030/040 dahil bütün şablonları
-    oluşturur. Ayrı bir "Eksik dokümanlar" listesi yoktur (Erdal, 2026-11-17).
+  - "Hepsini oluştur" kartı yalnızca kuruluşun hiç dokümanı yokken (ilk kurulum) çıkar ve opsiyonel olanlar (AYM-030/040/060/070,
+    FRM-060) dahil 24 şablonun hepsini oluşturur. Ayrı bir "Eksik dokümanlar" listesi yoktur (Erdal, 2026-11-17).
+  - **Yeni şablonlar kartı (2026-11-28):** Kuruluşun dokümanı varken, hiç oluşturmadığı ana şablonlar Dokümanlar sayfasında
+    "Yeni şablonlar" kartında listelenir (yalnızca doküman yazma yetkisi olan kullanıcı görür); "Oluştur" taslak doküman ekler. Kuruluşun
+    çıkardığı dokümanların şablonları önerilmez (`GET document-templates` yanıtında `removed`).
+  - **Ana şablon güncellenince:** Kuruluşun dokümanı kendiliğinden değişmez; listede "Yeni şablon vN" etiketi, doküman sayfasında
+    "Bu dokümanın ana şablonu güncellendi" uyarısı çıkar. "Yeni şablonla güncelle" şablonun yayındaki son sürümünü kuruluş bilgileriyle
+    doldurup yeni taslak sürüm ekler (Word'deki elle değişiklikler taşınmaz); taslak normal onay akışından geçer.
   - **Yeni doküman ekle (2026-11-17):** Sorumlu kendi Word dosyasını ad, tür ve isteğe bağlı kodla ekler (kod boşsa KD-001, KD-002…).
     Sürüm 1 taslak olarak kaydedilir ve seçilen Yöneticinin onayına gider; onaylanınca yayına girer.
   - **Çıkar (2026-11-17):** "<kod ad> dokümanını çıkarmak istediğinizden emin misiniz?" sorusuna Evet denirse çıkarma talebi Yöneticiye
@@ -85,6 +92,9 @@ kvkk-uyum/
     Çıkarma yumuşak silmedir (`documents.removed_at`): doküman listeden ve Eğitim Portalından kalkar, sürümleri ve okuma kayıtları
     saklanır, bekleyen talepler ve açık görevler iptal edilir, işlem kaydı yazılır. Çıkarılan dokümanın kodu yeniden kullanılabilir.
   - FRM-020 şablonu 2026-11-08'de yeni Kurul formuna güncellendi; canlıda açılışta v2 olarak kendiliğinden yayınlandı.
+  - **Şablon seti güncellemesi (2026-11-28, PR #69):** KVKK mevzuat incelemesi (2024 değişiklikleri dahil) sonrası 15 şablon (AYM-010/020/030/
+    040/041/050, FRM-010/020, POL-010/020, PRS-010/020/030, SZL-010/020) yeni sürüme geçti; 9 yeni şablon eklendi: POL-030, PRS-040,
+    FRM-030/040/050, TBL-020 ve opsiyonel FRM-060, AYM-060, AYM-070. FRM-010 başvuru formu metinlerindeki yazım hataları uygulamada da düzeltildi.
 - **Envanter:** TBL-010'un 16 sütunu; seçenek listeleri yönetim panelindeki şablondan gelir (değişiklik yalnızca sonradan açılan satırlara
   yansır). Değişiklikler hemen yazılır; Sorumlu son onaydan bu yana eklenen, değişen, silinen satırları Yöneticiye gönderir
   (`inventory_approvals`).
@@ -193,10 +203,13 @@ panelinden açılır, kişiye şifre oluşturma bağlantısı gider. Kuruluşta 
 
 ## 7. Doküman içerikleri
 
-Erdal'ın sağladığı Word dosyaları `content/` klasöründedir; ilk açılışta v1 şablon olarak veritabanına alınır, sonraki sürümler yönetim
-panelinden yüklenir. Yer tutucular: `{{kurum.unvan}}`, `{{kurum.adresi}}`, `{{kurum.vergi_no}}`, `{{kurum.web_sitesi_adresi}}`,
+Erdal'ın sağladığı Word dosyaları `content/` klasöründedir (24 doküman şablonu + TBL-010 envanter örneği); ilk açılışta v1 şablon olarak
+veritabanına alınır, sonraki sürümler yönetim panelinden yüklenir. Kodla gelen içerik değişikliği için `TEMPLATE_CONTENT_UPDATES`
+(templates.service.ts) kullanılır: şablonun son sürümü hâlâ eski dosyaysa (SHA-256 ile karşılaştırılır) yeni dosya açılışta bir sonraki
+sürüm olarak hemen yayına alınır. Yer tutucular: `{{kurum.unvan}}`, `{{kurum.adresi}}`, `{{kurum.vergi_no}}`, `{{kurum.web_sitesi_adresi}}`,
 `{{kurum.eposta}}`, `{{kurum.telefon}}`, `{{kurum.kep}}`, `{{kurum.yetkili}}`, `{{kurum.vergi_dairesi}}`, `{{kurum.adres_no}}`
-(UAVT adres kodu, 10 hane), `{{kurum.verbis_tarihi}}` (GG.AA.YYYY). KEP, web sitesi, vergi dairesi, adres numarası ve VERBİS tarihi isteğe bağlıdır
+(UAVT adres kodu, 10 hane), `{{kurum.verbis_tarihi}}` (GG.AA.YYYY). E-posta ve telefon 2026-11-28'den beri şablonlarda kullanılır ve
+zorunludur (boşsa doküman oluşturulmaz, eksik alan bildirilir). KEP, web sitesi, vergi dairesi, adres numarası ve VERBİS tarihi isteğe bağlıdır
 (boş kalır); `{{kurum.logo}}` henüz desteklenmez ve boş bırakılır (panelde yüklenen logo yalnızca arayüzde görünür). Hukuki metin uydurulmaz; sistem yalnızca sağlanan içeriği kullanır.
 
 ## 8. Açık konular
@@ -215,6 +228,7 @@ panelinden yüklenir. Yer tutucular: `{{kurum.unvan}}`, `{{kurum.adresi}}`, `{{k
 
 | Sürüm | Tarih | Değişiklikler |
 |---|---|---|
+| 0.4 | 2026-11-29 | Şablon seti güncellemesi: 15 şablon yenilendi, 9 yeni şablon, kurum e-posta/telefon zorunlu (PR #69); Dokümanlar sayfasında "Yeni şablonlar" kartı (PR #70); Kullanım Kılavuzu PDF'i sitede. |
 | 0.3 | 2026-11-19 | Kuruluş formu yeni alanları (PR #59); FRM-020 şablonu v2 (PR #58); envanter giriş formu Word dosyasına göre, 11 sekme, alıcı ve yurt dışı seçenekleri (PR #60–62); çalışan ve eğitimciden T.C. kimlik no kaldırıldı (PR #63); kendi dokümanını ekleme ve onaylı çıkarma, "Eksik dokümanlar" listesi kaldırıldı (PR #64–65); envanterde departman + faaliyet + kategori tekilliği ve "Girilmiş satırlar" özeti (PR #66); hazır eğitim içeriği (PR #55–57); SSH yalnızca anahtar, sunucu dışı yedek canlıda, gönderen adı, kvkk.com.tr kararı. |
 | 0.2 | 2026-11-04 | Sistemin PR #51'e kadarki hâli: SMS ile giriş, rol seçimi, rol menüleri, imha, veri ihlali, başvurular, lisans, CAPTCHA, canlı ortam. |
 | 0.1 | 2026-10-05 | İlk mimari, *KVKK - İş Gereksinimleri Version 0.2* belgesine dayanır. |
