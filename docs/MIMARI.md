@@ -6,7 +6,7 @@ bugünkü hâlini (main, PR #70 dahil) anlatır. 0.3'ten (2026-11-19) bu yana de
 Durum: 2026-11-14'ten beri ilk müşteriyle (Mes İş Sağlığı Güvenliği) pilot kullanım sürüyor.
 
 Canlı ortam: **https://kvkuyum.com.tr** (Türkiye'de bir VPS, Ubuntu 24.04, Docker Compose). Kurulum: [CANLI-KURULUM.md](CANLI-KURULUM.md).
-Kullanım Kılavuzu PDF'i: **https://kvkuyum.com.tr/kullanim-kilavuzu.pdf** (giriş ekranından ve panel menüsünden bağlantı; yenileme: `tools/kilavuz-pdf/`).
+Kullanım Kılavuzu PDF'i: **https://kvkuyum.com.tr/kullanim-kilavuzu.pdf** (bağlantı yalnızca giriş sonrası panel menüsünde; yenileme: `tools/kilavuz-pdf/`).
 
 ## 1. Teknoloji
 

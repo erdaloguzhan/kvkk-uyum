@@ -1,8 +1,8 @@
 # Kullanım Kılavuzu PDF'i
 
 `apps/web/public/kullanim-kilavuzu.pdf`, Claude Docs'taki "KVKK Uyum Sistemi Kullanım Kılavuzu" dokümanından üretilir ve
-canlı sitede `/kullanim-kilavuzu.pdf` adresinde yayınlanır (giriş ekranının altındaki bağlantılar ve panel menüsünde
-"Kullanım kılavuzu (PDF)").
+canlı sitede `/kullanim-kilavuzu.pdf` adresinde yayınlanır. Bağlantısı yalnızca giriş yaptıktan sonra, panel menüsünün
+altında "Kullanım kılavuzu (PDF)" olarak görünür (giriş ekranında yok, Erdal 2026-11-30).
 
 Kılavuz güncellendiğinde:
 
