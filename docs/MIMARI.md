@@ -6,7 +6,7 @@ bugünkü hâlini (main, PR #70 dahil) anlatır. 0.3'ten (2026-11-19) bu yana de
 Durum: 2026-11-14'ten beri ilk müşteriyle (Mes İş Sağlığı Güvenliği) pilot kullanım sürüyor.
 
 Canlı ortam: **https://kvkuyum.com.tr** (Türkiye'de bir VPS, Ubuntu 24.04, Docker Compose). Kurulum: [CANLI-KURULUM.md](CANLI-KURULUM.md).
-Kullanım Kılavuzu PDF'i: **https://kvkuyum.com.tr/kullanim-kilavuzu.pdf** (bağlantı yalnızca giriş sonrası panel menüsünde; yenileme: `tools/kilavuz-pdf/`).
+Kullanım Kılavuzu PDF'i herkese açık değildir: `apps/api/assets/kullanim-kilavuzu.pdf`, yalnızca oturum açmış panel kullanıcılarına `GET /api/v1/help/user-guide` ile verilir; panel menüsündeki düğme yeni sekmede açar (yenileme: `tools/kilavuz-pdf/`).
 
 ## 1. Teknoloji
 
@@ -228,7 +228,7 @@ zorunludur (boşsa doküman oluşturulmaz, eksik alan bildirilir). KEP, web site
 
 | Sürüm | Tarih | Değişiklikler |
 |---|---|---|
-| 0.4 | 2026-11-29 | Şablon seti güncellemesi: 15 şablon yenilendi, 9 yeni şablon, kurum e-posta/telefon zorunlu (PR #69); Dokümanlar sayfasında "Yeni şablonlar" kartı (PR #70); Kullanım Kılavuzu PDF'i sitede. |
+| 0.4 | 2026-11-29 | Şablon seti güncellemesi: 15 şablon yenilendi, 9 yeni şablon, kurum e-posta/telefon zorunlu (PR #69); Dokümanlar sayfasında "Yeni şablonlar" kartı (PR #70); Kullanım Kılavuzu PDF'i panelde, yalnızca oturum açmış kullanıcılara. |
 | 0.3 | 2026-11-19 | Kuruluş formu yeni alanları (PR #59); FRM-020 şablonu v2 (PR #58); envanter giriş formu Word dosyasına göre, 11 sekme, alıcı ve yurt dışı seçenekleri (PR #60–62); çalışan ve eğitimciden T.C. kimlik no kaldırıldı (PR #63); kendi dokümanını ekleme ve onaylı çıkarma, "Eksik dokümanlar" listesi kaldırıldı (PR #64–65); envanterde departman + faaliyet + kategori tekilliği ve "Girilmiş satırlar" özeti (PR #66); hazır eğitim içeriği (PR #55–57); SSH yalnızca anahtar, sunucu dışı yedek canlıda, gönderen adı, kvkk.com.tr kararı. |
 | 0.2 | 2026-11-04 | Sistemin PR #51'e kadarki hâli: SMS ile giriş, rol seçimi, rol menüleri, imha, veri ihlali, başvurular, lisans, CAPTCHA, canlı ortam. |
 | 0.1 | 2026-10-05 | İlk mimari, *KVKK - İş Gereksinimleri Version 0.2* belgesine dayanır. |
