@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { ReactNode } from 'react';
 import { Logo } from './logo';
-import { USER_GUIDE_PDF } from '@/lib/user-guide';
 
 /**
  * Platformun kendi hukuki metinleri (Erdal, 04.11.2026). Metinler giriş ekranlarından yeni sekmede açılır;
@@ -26,11 +25,6 @@ export function LegalLinks({ kind }: { kind: 'panel' | 'portal' }) {
           {l.label}
         </a>
       ))}
-      {kind === 'panel' && (
-        <a href={USER_GUIDE_PDF} target="_blank" rel="noopener">
-          Kullanım Kılavuzu (PDF)
-        </a>
-      )}
     </nav>
   );
 }

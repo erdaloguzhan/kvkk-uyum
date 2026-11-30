@@ -13,6 +13,7 @@ import { DbModule } from './db/db.module';
 import { DestructionModule } from './destruction/destruction.module';
 import { DocumentsModule } from './documents/documents.module';
 import { HealthController } from './health.controller';
+import { HelpController } from './help.controller';
 import { IncidentsModule } from './incidents/incidents.module';
 import { InventoryModule } from './inventory/inventory.module';
 import { MembersModule } from './members/members.module';
@@ -55,7 +56,7 @@ import { WorkflowModule } from './workflow/workflow.module';
     SupportModule,
     RequestsModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, HelpController],
   providers: [
     // Sıra önemli: hız sınırı → kimlik doğrulama → kuruluş/yetki kontrolü.
     { provide: APP_GUARD, useClass: ThrottlerGuard },

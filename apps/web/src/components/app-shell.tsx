@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { roleHome, useSession } from '@/lib/session';
-import { USER_GUIDE_PDF } from '@/lib/user-guide';
+import { openUserGuide } from '@/lib/user-guide';
 import { OrgBrand } from './logo';
 import { Alert, Empty, Loading } from './ui';
 import { formatDate } from '@/lib/labels';
@@ -141,9 +141,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link href="/profil" className={pathname === '/profil' ? 'active' : undefined}>
               Profil
             </Link>
-            <a href={USER_GUIDE_PDF} target="_blank" rel="noopener">
+            <button type="button" onClick={() => openUserGuide().catch(() => undefined)}>
               Kullanım kılavuzu (PDF)
-            </a>
+            </button>
             <button type="button" onClick={logout}>
               Çıkış
             </button>
