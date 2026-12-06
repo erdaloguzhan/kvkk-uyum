@@ -26,6 +26,9 @@ export const PERMISSIONS = {
   /** İlgili kişi başvuruları (FRM-010). */
   REQUESTS_READ: 'requests.read',
   REQUESTS_MANAGE: 'requests.manage',
+  /** Kuruluşun çalışan listesi (Eğitim Portalı kullanıcıları; cep telefonu portal kullanıcı adıdır). */
+  EMPLOYEES_READ: 'employees.read',
+  EMPLOYEES_MANAGE: 'employees.manage',
   REPORTS_READ: 'reports.read',
 } as const;
 
@@ -86,6 +89,8 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
       // Veri ihlali kayıtlarını görür ve Kurula bildirim formunu onaylar (PRS-030: bildirim yöneticinin yükümlülüğü).
       PERMISSIONS.INCIDENTS_READ,
       PERMISSIONS.INCIDENTS_APPROVE,
+      // Çalışan listesini yalnızca görür; çalışanları Sorumlu ekler/düzenler.
+      PERMISSIONS.EMPLOYEES_READ,
     ],
   },
 ];
