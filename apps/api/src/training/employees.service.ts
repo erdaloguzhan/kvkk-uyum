@@ -19,7 +19,7 @@ function checkDates(input: Partial<EmployeeInput>) {
   }
 }
 
-/** Kuruluş (müşteri) çalışanları. Yönetim panelinde kuruluş sayfasından yönetilir. */
+/** Kuruluş (müşteri) çalışanları: yönetim panelinde kuruluş sayfasından ve kuruluşun Sorumlu panelindeki "Çalışanlar" menüsünden. */
 @Injectable()
 export class EmployeesService {
   constructor(

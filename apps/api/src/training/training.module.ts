@@ -4,6 +4,7 @@ import { AuthModule } from '../auth/auth.module';
 import { WorkflowModule } from '../workflow/workflow.module';
 import { DocumentReadsController } from './document-reads.controller';
 import { EmployeesController } from './employees.controller';
+import { OrgEmployeesController } from './org-employees.controller';
 import { EmployeesService } from './employees.service';
 import { ExportController } from './export.controller';
 import { GroupsService } from './groups.service';
@@ -22,7 +23,7 @@ import { TrainingsService } from './trainings.service';
 /** Uzaktan eğitim: çalışanlar, eğitimciler, eğitim içerikleri, gruplar, sınavlar, sertifika ve katılımcı portalı. */
 @Module({
   imports: [AuthModule, WorkflowModule],
-  controllers: [EmployeesController, TrainingAdminController, TrainerTasksController, TrainingPortalController, TrainingMediaController, ExportController, DocumentReadsController],
+  controllers: [EmployeesController, OrgEmployeesController, TrainingAdminController, TrainerTasksController, TrainingPortalController, TrainingMediaController, ExportController, DocumentReadsController],
   providers: [
     EmployeesService,
     TrainersService,

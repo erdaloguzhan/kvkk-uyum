@@ -225,6 +225,13 @@
       "when": 1794946961960,
       "tag": "0031_inventory_unique_process_category",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796591000000,
+      "tag": "0032_org_employees_permissions",
+      "breakpoints": true
     }
   ]
 }
