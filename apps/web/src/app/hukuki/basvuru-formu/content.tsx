@@ -28,14 +28,14 @@ export function BasvuruContent() {
               <td>
                 <a href="mailto:erdal.oguzhan@hs03.kep.tr">erdal.oguzhan@hs03.kep.tr</a>
               </td>
-              <td>Aynı ifade</td>
+              <td>"Kişisel Verilerin Korunması Kanunu Kapsamında Bilgi Talebi"</td>
             </tr>
             <tr>
               <td>Sistemde kayıtlı e-posta adresinizden</td>
               <td>
                 <a href="mailto:info@kvkuyum.com.tr">info@kvkuyum.com.tr</a>
               </td>
-              <td>Aynı ifade</td>
+              <td>"Kişisel Verilerin Korunması Kanunu Kapsamında Bilgi Talebi"</td>
             </tr>
           </tbody>
         </table>
