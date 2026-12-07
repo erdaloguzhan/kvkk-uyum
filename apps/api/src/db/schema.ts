@@ -35,8 +35,8 @@ export const users = pgTable(
     email: text('email').notNull(),
     fullName: text('full_name').notNull(),
     passwordHash: text('password_hash').notNull(),
-    /** Cep telefonu (05XXXXXXXXX); giriş doğrulama kodu buna SMS ile gider, yoksa e-postaya. */
-    phone: text('phone'),
+    /** Cep telefonu (05XXXXXXXXX), şifreli; giriş doğrulama kodu buna SMS ile gider, yoksa e-postaya. */
+    phone: encryptedText('phone'),
     isActive: boolean('is_active').notNull().default(true),
     isPlatformAdmin: boolean('is_platform_admin').notNull().default(false),
     failedLoginCount: integer('failed_login_count').notNull().default(0),
@@ -583,7 +583,8 @@ export const contracts = pgTable(
     endDate: date('end_date', { mode: 'string' }),
     status: text('status', { enum: ['draft', 'active', 'expired', 'terminated'] }).notNull().default('draft'),
     contactName: text('contact_name'),
-    contactPhone: text('contact_phone'),
+    /** Şifreli. */
+    contactPhone: encryptedText('contact_phone'),
     contactEmail: text('contact_email'),
     description: text('description'),
     /** Islak imzalı sözleşmenin taranmış kopyasının bağlantısı (http/https). */
@@ -669,16 +670,19 @@ export const employees = pgTable(
     /**
      * 05XXXXXXXXX biçiminde. Eğitim Portalı kullanıcı adıdır; yalnızca bir kişiye ait olabilir (aynı kişi birden
      * çok kuruluşta aynı telefonla kayıtlı olabilir, ad soyad aynı olmalı). Kuruluş içinde tekildir.
+     * Şifreli; arama ve tekillik `phone_hash` (anahtarlı özet) üzerinden yapılır, ikisi birlikte yazılır
+     * (bkz. training/phone.ts phoneColumns).
      */
-    phone: text('phone'),
+    phone: encryptedText('phone'),
+    phoneHash: text('phone_hash'),
     /** Portal hesabı ve e-postalar (geçici şifre, şifre sıfırlama) bu adrese bağlıdır. */
     email: text('email'),
     createdAt: createdAt(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex('employees_org_phone_unique').on(t.organizationId, t.phone).where(sql`${t.phone} is not null`),
-    index('employees_phone_idx').on(t.phone),
+    uniqueIndex('employees_org_phone_hash_unique').on(t.organizationId, t.phoneHash).where(sql`${t.phoneHash} is not null`),
+    index('employees_phone_hash_idx').on(t.phoneHash),
   ],
 );
 
@@ -697,7 +701,8 @@ export const trainers = pgTable(
     lastName: text('last_name').notNull(),
     hireDate: date('hire_date', { mode: 'string' }),
     terminationDate: date('termination_date', { mode: 'string' }),
-    phone: text('phone'),
+    /** Şifreli. */
+    phone: encryptedText('phone'),
     /** Sertifikada adın altında yazar (ör. "KVKK Danışmanı"). */
     title: text('title'),
     /** Sertifikadaki imza görseli (PNG veya JPEG). */
@@ -811,14 +816,16 @@ export const portalLoginCodes = pgTable(
   'portal_login_codes',
   {
     id: id(),
-    phone: text('phone').notNull(),
+    /** Şifreli; arama `phone_hash` ile. */
+    phone: encryptedText('phone').notNull(),
+    phoneHash: text('phone_hash').notNull(),
     codeHash: text('code_hash').notNull(),
     attempts: integer('attempts').notNull().default(0),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     consumedAt: timestamp('consumed_at', { withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [index('portal_login_codes_phone_idx').on(t.phone, t.createdAt)],
+  (t) => [index('portal_login_codes_phone_hash_idx').on(t.phoneHash, t.createdAt)],
 );
 
 /** Eğitim grubundaki katılımcı ve eğitimdeki ilerlemesi. */
@@ -1148,7 +1155,8 @@ export const dataSubjectRequests = pgTable(
     /** Şifreli. */
     nationalId: encryptedText('national_id'),
     birthDate: date('birth_date', { mode: 'string' }),
-    phone: text('phone'),
+    /** Şifreli. */
+    phone: encryptedText('phone'),
     email: text('email'),
     address: text('address'),
     relationship: text('relationship', {

@@ -178,17 +178,17 @@ export class AdminOrganizationsService {
       ).map((r) => r.id);
       const phones = (
         await tx
-          .select({ phone: employees.phone })
+          .select({ phoneHash: employees.phoneHash })
           .from(employees)
-          .where(and(eq(employees.organizationId, orgId), isNotNull(employees.phone)))
-      ).map((r) => r.phone!);
+          .where(and(eq(employees.organizationId, orgId), isNotNull(employees.phoneHash)))
+      ).map((r) => r.phoneHash!);
 
       await tx.delete(auditLogs).where(eq(auditLogs.organizationId, orgId));
       // Zincirleme silmede sıra garanti değil: çalışana ve role bağlı kayıtlar önce silinir.
       await tx.delete(trainingGroups).where(eq(trainingGroups.organizationId, orgId));
       await tx.delete(memberships).where(eq(memberships.organizationId, orgId));
       await tx.delete(organizations).where(eq(organizations.id, orgId));
-      if (phones.length) await tx.delete(portalLoginCodes).where(inArray(portalLoginCodes.phone, phones));
+      if (phones.length) await tx.delete(portalLoginCodes).where(inArray(portalLoginCodes.phoneHash, phones));
 
       // Başka kuruluşa üye olmayan kullanıcıların hesabı da gider; platform yöneticileri kalır.
       let deletedUsers = 0;

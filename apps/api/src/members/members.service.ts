@@ -14,6 +14,7 @@ import { generateToken, hashPassword } from '../common/crypto';
 import { AppConfig, CONFIG } from '../config';
 import { Database, InjectDb } from '../db/db.module';
 import { memberships, organizations, roles, users } from '../db/schema';
+import { maskPhone } from '../auth/sms.service';
 
 /**
  * Kuruluş kullanıcıları. Müşteri kuruluşlar kullanıcı ekleyemez veya rol değiştiremez;
@@ -132,7 +133,7 @@ export class MembersService {
           : 'Hesabınızın cep telefonu silindi. Giriş doğrulama kodları e-posta adresinize gönderilecek.\n') +
         '\nBu değişikliği siz yapmadıysanız hemen platform yöneticisine bildirin.\n',
     });
-    await this.audit.record({ action: 'user.phone_changed', userId: actorId, entityType: 'user', entityId: userId, metadata: { phone } });
+    await this.audit.record({ action: 'user.phone_changed', userId: actorId, entityType: 'user', entityId: userId, metadata: { phone: phone ? maskPhone(phone) : null } });
     return user;
   }
 

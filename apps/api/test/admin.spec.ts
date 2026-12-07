@@ -12,6 +12,7 @@ import { MailDeliveryError, MailerService, mailFailureReason, textToHtml } from 
 import { and, eq } from 'drizzle-orm';
 import { Database, DB } from '../src/db/db.module';
 import { auditLogs, employees, organizations, portalLoginCodes, users } from '../src/db/schema';
+import { phoneHash } from '../src/training/phone';
 import { MembersService } from '../src/members/members.service';
 import { TemplatesService } from '../src/templates/templates.service';
 import {
@@ -300,7 +301,7 @@ describe('Yönetim paneli', () => {
       .set(auth(admin.accessToken))
       .send({ firstName: 'Ayşe', lastName: 'Yılmaz', phone })
       .expect(201);
-    await db.insert(portalLoginCodes).values({ phone, codeHash: 'x', expiresAt: new Date(Date.now() + 60_000) });
+    await db.insert(portalLoginCodes).values({ phone, phoneHash: phoneHash(phone), codeHash: 'x', expiresAt: new Date(Date.now() + 60_000) });
     await db.insert(auditLogs).values({ organizationId: orgId, userId: owner.user.id, action: 'test.action' });
     const url = `/api/v1/admin/organizations/${orgId}`;
 
@@ -319,7 +320,7 @@ describe('Yönetim paneli', () => {
 
     expect(await db.select().from(organizations).where(eq(organizations.id, orgId))).toHaveLength(0);
     expect(await db.select().from(employees).where(eq(employees.organizationId, orgId))).toHaveLength(0);
-    expect(await db.select().from(portalLoginCodes).where(eq(portalLoginCodes.phone, phone))).toHaveLength(0);
+    expect(await db.select().from(portalLoginCodes).where(eq(portalLoginCodes.phoneHash, phoneHash(phone)))).toHaveLength(0);
     expect(await db.select().from(auditLogs).where(eq(auditLogs.organizationId, orgId))).toHaveLength(0);
     expect(await db.select().from(auditLogs).where(eq(auditLogs.userId, owner.user.id))).toHaveLength(0);
     // Yalnız bu kuruluşa üye olan kullanıcı silinir; başka kuruluşta da olan kalır.

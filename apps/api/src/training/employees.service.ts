@@ -5,6 +5,7 @@ import { Database, InjectDb } from '../db/db.module';
 import { employees, organizations, trainingParticipants } from '../db/schema';
 import { EmployeeImportFileError, parseEmployeesXlsx } from './employees-import';
 import { EmployeeInput } from './training.schema';
+import { phoneColumns, phoneHash } from './phone';
 
 const PHONE_TAKEN = 'Bu cep telefonu başka bir kişinin çalışan kaydında var; portal kullanıcı adı olduğu için kişiye özel olmalı';
 const PHONE_IN_ORG = 'Bu cep telefonuyla bu kuruluşta kayıtlı bir çalışan var';
@@ -36,7 +37,7 @@ export class EmployeesService {
       .where(eq(employees.organizationId, orgId))
       .groupBy(employees.id);
     return rows
-      .map((r) => ({ ...r.employee, trainingCount: r.trainingCount }))
+      .map((r) => ({ ...publicEmployee(r.employee), trainingCount: r.trainingCount }))
       .sort((a, b) => byTurkish(fullName(a), fullName(b)));
   }
 
@@ -46,7 +47,7 @@ export class EmployeesService {
     if (input.phone) await this.ensurePhoneFree(orgId, input.phone, input);
     const [row] = await this.db
       .insert(employees)
-      .values({ ...input, organizationId: orgId })
+      .values({ ...input, ...phoneColumns(input.phone), organizationId: orgId })
       .returning();
     await this.audit.record({
       action: 'training.employee_created',
@@ -55,7 +56,7 @@ export class EmployeesService {
       entityType: 'employee',
       entityId: row.id,
     });
-    return row;
+    return publicEmployee(row);
   }
 
   async update(adminId: string, orgId: string, id: string, input: Partial<EmployeeInput>) {
@@ -65,7 +66,7 @@ export class EmployeesService {
     if (phone) await this.ensurePhoneFree(orgId, phone, { ...current, ...input }, id);
     const [row] = await this.db
       .update(employees)
-      .set({ ...input, updatedAt: new Date() })
+      .set({ ...input, ...phoneColumns(input.phone), updatedAt: new Date() })
       .where(eq(employees.id, id))
       .returning();
     await this.audit.record({
@@ -76,7 +77,7 @@ export class EmployeesService {
       entityId: id,
       metadata: { fields: Object.keys(input) },
     });
-    return row;
+    return publicEmployee(row);
   }
 
   async remove(adminId: string, orgId: string, id: string) {
@@ -166,12 +167,12 @@ export class EmployeesService {
       // Telefonlar satırlar arasında yer değiştirebilir; tekillik ihlali olmasın diye önce güncellenecek kayıtların
       // telefonları boşaltılır.
       const ids = targets.flatMap((t) => (t.id ? [t.id] : []));
-      if (ids.length) await tx.update(employees).set({ phone: null }).where(inArray(employees.id, ids));
+      if (ids.length) await tx.update(employees).set(phoneColumns(null)).where(inArray(employees.id, ids));
       for (const { data, id } of targets) {
         if (id) {
-          await tx.update(employees).set({ ...data, updatedAt: new Date() }).where(eq(employees.id, id));
+          await tx.update(employees).set({ ...data, ...phoneColumns(data.phone), updatedAt: new Date() }).where(eq(employees.id, id));
         } else {
-          await tx.insert(employees).values({ ...data, organizationId: orgId });
+          await tx.insert(employees).values({ ...data, ...phoneColumns(data.phone), organizationId: orgId });
         }
       }
     });
@@ -206,7 +207,7 @@ export class EmployeesService {
     const [inOrg] = await this.db
       .select({ id: employees.id })
       .from(employees)
-      .where(and(eq(employees.organizationId, orgId), eq(employees.phone, phone), selfId ? ne(employees.id, selfId) : sql`true`));
+      .where(and(eq(employees.organizationId, orgId), eq(employees.phoneHash, phoneHash(phone)), selfId ? ne(employees.id, selfId) : sql`true`));
     if (inOrg) throw new ConflictException(PHONE_IN_ORG);
     if (await this.phoneOwnedElsewhere(orgId, phone, person)) throw new ConflictException(PHONE_TAKEN);
   }
@@ -216,7 +217,13 @@ export class EmployeesService {
     const others = await this.db
       .select({ firstName: employees.firstName, lastName: employees.lastName })
       .from(employees)
-      .where(and(eq(employees.phone, phone), ne(employees.organizationId, orgId)));
+      .where(and(eq(employees.phoneHash, phoneHash(phone)), ne(employees.organizationId, orgId)));
     return others.some((o) => nameKey(o) !== nameKey(person));
   }
+}
+
+/** API yanıtında telefonun arama özeti gösterilmez. */
+function publicEmployee<T extends { phoneHash?: string | null }>(row: T): Omit<T, 'phoneHash'> {
+  const { phoneHash: _hash, ...rest } = row;
+  return rest;
 }
