@@ -7,6 +7,7 @@ import { generateNumericCode, generateToken, safeEqualHex, sha256 } from '../com
 import { AppConfig, CONFIG } from '../config';
 import { Database, InjectDb } from '../db/db.module';
 import { employees, portalLoginCodes } from '../db/schema';
+import { phoneHash } from './phone';
 
 /** Eğitim portalı oturumu; yenileme yoktur, süre dolunca yeniden giriş yapılır. */
 export const PORTAL_TOKEN_TTL_SECONDS = 4 * 60 * 60;
@@ -59,7 +60,7 @@ export class PortalAuthService {
     const [recent] = await this.db
       .select({ day: count(), short: sql<number>`count(*) filter (where ${portalLoginCodes.createdAt} > ${new Date(now - 10 * 60 * 1000)})` })
       .from(portalLoginCodes)
-      .where(and(eq(portalLoginCodes.phone, phone), gt(portalLoginCodes.createdAt, new Date(now - 24 * 60 * 60 * 1000))));
+      .where(and(eq(portalLoginCodes.phoneHash, phoneHash(phone)), gt(portalLoginCodes.createdAt, new Date(now - 24 * 60 * 60 * 1000))));
     if (Number(recent.short) >= CODES_PER_10_MIN || recent.day >= CODES_PER_DAY) {
       throw new HttpException('Çok fazla kod istendi. Lütfen biraz sonra tekrar deneyin.', HttpStatus.TOO_MANY_REQUESTS);
     }
@@ -68,11 +69,11 @@ export class PortalAuthService {
     await this.db
       .update(portalLoginCodes)
       .set({ consumedAt: new Date() })
-      .where(and(eq(portalLoginCodes.phone, phone), isNull(portalLoginCodes.consumedAt)));
+      .where(and(eq(portalLoginCodes.phoneHash, phoneHash(phone)), isNull(portalLoginCodes.consumedAt)));
     const code = generateNumericCode();
     const [challenge] = await this.db
       .insert(portalLoginCodes)
-      .values({ phone, codeHash: sha256(code), expiresAt: new Date(now + CODE_TTL_MS) })
+      .values({ phone, phoneHash: phoneHash(phone), codeHash: sha256(code), expiresAt: new Date(now + CODE_TTL_MS) })
       .returning({ id: portalLoginCodes.id });
 
     if (await this.isKnown(phone)) {
@@ -82,9 +83,9 @@ export class PortalAuthService {
         this.logger.error(`Portal giriş kodu SMS ile gönderilemedi: ${err}`);
         throw new ServiceUnavailableException('SMS gönderilemedi. Lütfen biraz sonra tekrar deneyin.');
       }
-      await this.audit.record({ action: 'training.portal_code_sent', metadata: { phone }, ...client });
+      await this.audit.record({ action: 'training.portal_code_sent', metadata: { phone: maskPhone(phone) }, ...client });
     } else {
-      await this.audit.record({ action: 'training.portal_code_unknown_phone', metadata: { phone }, ...client });
+      await this.audit.record({ action: 'training.portal_code_unknown_phone', metadata: { phone: maskPhone(phone) }, ...client });
     }
     return { challengeId: challenge.id, expiresInSeconds: CODE_TTL_MS / 1000, destination: maskPhone(phone) };
   }
@@ -101,7 +102,7 @@ export class PortalAuthService {
         .update(portalLoginCodes)
         .set({ attempts: sql`${portalLoginCodes.attempts} + 1` })
         .where(eq(portalLoginCodes.id, challenge.id));
-      await this.audit.record({ action: 'training.portal_login_failed', metadata: { phone: challenge.phone }, ...client });
+      await this.audit.record({ action: 'training.portal_login_failed', metadata: { phone: maskPhone(challenge.phone) }, ...client });
       throw invalid();
     }
     // Kodun yalnızca bir kez kullanılabilmesi için koşullu güncelleme.
@@ -112,7 +113,7 @@ export class PortalAuthService {
       .returning({ id: portalLoginCodes.id });
     if (consumed.length === 0 || !(await this.isKnown(challenge.phone))) throw invalid();
 
-    await this.audit.record({ action: 'training.portal_login', metadata: { phone: challenge.phone }, ...client });
+    await this.audit.record({ action: 'training.portal_login', metadata: { phone: maskPhone(challenge.phone) }, ...client });
     const payload: TraineeToken = { sub: challenge.phone, sid: generateToken(12), typ: 'trainee' };
     const token = await this.jwt.signAsync(payload, { expiresIn: PORTAL_TOKEN_TTL_SECONDS });
     return { token, expiresInSeconds: PORTAL_TOKEN_TTL_SECONDS, account: { phone: challenge.phone } };
@@ -120,7 +121,7 @@ export class PortalAuthService {
 
   /** Bu telefonla kayıtlı bir çalışan var mı. */
   async isKnown(phone: string) {
-    const [row] = await this.db.select({ id: employees.id }).from(employees).where(eq(employees.phone, phone)).limit(1);
+    const [row] = await this.db.select({ id: employees.id }).from(employees).where(eq(employees.phoneHash, phoneHash(phone))).limit(1);
     return !!row;
   }
 }

@@ -8,6 +8,7 @@ import { Database, InjectDb } from '../db/db.module';
 import { documentReads, documents, documentVersions, employees, organizations } from '../db/schema';
 import { dateIn } from '../workflow/dates';
 import { PortalAuthService, TraineeToken } from './portal-auth.service';
+import { phoneHash } from './phone';
 
 const fullName = (e: { firstName: string; lastName: string }) => `${e.firstName} ${e.lastName}`;
 
@@ -29,7 +30,7 @@ export class PortalDocumentsService {
   /** Bu cep telefonuyla kayıtlı, işten çıkmamış çalışan kayıtlarının kuruluşları. */
   private activeEmployment(phone: string) {
     return and(
-      eq(employees.phone, phone),
+      eq(employees.phoneHash, phoneHash(phone)),
       or(isNull(employees.terminationDate), gte(employees.terminationDate, dateIn(new Date()))),
     );
   }

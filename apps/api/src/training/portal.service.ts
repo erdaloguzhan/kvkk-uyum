@@ -14,6 +14,7 @@ import {
 } from '../db/schema';
 import { TraineeToken } from './portal-auth.service';
 import { TestType } from './trainings.service';
+import { phoneHash } from './phone';
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 type Participant = typeof trainingParticipants.$inferSelect;
@@ -47,7 +48,7 @@ export class PortalService {
       .innerJoin(trainingGroups, eq(trainingGroups.id, trainingParticipants.groupId))
       .innerJoin(trainings, eq(trainings.id, trainingGroups.trainingId))
       .innerJoin(organizations, eq(organizations.id, trainingGroups.organizationId))
-      .where(and(eq(employees.phone, token.sub), isNotNull(trainingParticipants.sentAt)))
+      .where(and(eq(employees.phoneHash, phoneHash(token.sub)), isNotNull(trainingParticipants.sentAt)))
       .orderBy(desc(trainingParticipants.sentAt));
     return rows;
   }

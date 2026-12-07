@@ -225,6 +225,13 @@
       "when": 1794946961960,
       "tag": "0031_inventory_unique_process_category",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796658113875,
+      "tag": "0032_phone_encryption",
+      "breakpoints": true
     }
   ]
 }

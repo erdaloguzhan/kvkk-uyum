@@ -108,6 +108,8 @@ describe('İlgili kişi başvuruları', () => {
     // T.C. kimlik numarası veritabanında şifreli.
     const raw = await db.execute<{ national_id: string }>(sql`select national_id from data_subject_requests where id = ${item.id}`);
     expect(raw.rows[0].national_id).toMatch(/^enc:v1:/);
+    const rawPhone = await db.execute<{ phone: string }>(sql`select phone from data_subject_requests where id = ${item.id}`);
+    expect(rawPhone.rows[0].phone).toMatch(/^enc:v1:/);
 
     // Sorumluya bildirim (kişisel veri içermeden).
     const mail = lastMailTo(app, officer.email);

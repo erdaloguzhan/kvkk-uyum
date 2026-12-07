@@ -165,6 +165,13 @@ describe('Uzaktan eğitim', () => {
     const list = await asAdmin(request(server).get(`/api/v1/admin/organizations/${orgId}/employees`)).expect(200);
     expect(list.body.items.map((e: any) => e.lastName)).toEqual(['Yılmaz-Kaya', 'Yeni', 'Öz']);
     expect(list.body.items.find((e: any) => e.firstName === 'Mehmet').hireDate).toBe('2021-01-04');
+
+    // Cep telefonu veritabanında şifreli; arama özeti dolu.
+    const raw = await db.execute<{ phone: string; phone_hash: string }>(
+      sql`select phone, phone_hash from employees where organization_id = ${orgId} and first_name = 'Elif'`,
+    );
+    expect(raw.rows[0].phone).toMatch(/^enc:v1:/);
+    expect(raw.rows[0].phone_hash).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it('eğitimci ekler; eğitimci eğitim bölümüne girer ama eğitimci ekleyemez ve kuruluşları yönetemez', async () => {
