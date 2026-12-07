@@ -38,9 +38,8 @@ export function KosullarContent() {
         ve yıllık peşin ödenir. Bedel, 30 çalışana kadar uzaktan KVKK farkındalık eğitimini kapsar; 30'u aşan her çalışan için ayrıca
         eğitim ücreti alınır. Abonelik, süre sonunda ürün bedelinin yarısı ödenerek 1 yıl daha yenilenebilir. Abonelik süresi sona
         erdiğinde ve yenilenmediğinde Sistem 1 (bir) ay süreyle yalnızca okuma modunda kullanılabilir, yeni işlem yapılamaz. Bu sürenin
-        ilk 15 günü içinde Müşteri verilerinin teslimini isteyebilir; sürenin sonunda veriler 13. maddeye göre silinir. Hizmet elektronik
-        ortamda anında ifa edildiğinden ve doküman dosyaları satın alma ile birlikte kullanıma açıldığından, Mesafeli Sözleşmeler
-        Yönetmeliği'nin 15. maddesinin birinci fıkrasının (ğ) bendi uyarınca cayma hakkı bulunmamaktadır; ödenen bedel iade edilmez.
+        ilk 15 günü içinde Müşteri verilerinin teslimini isteyebilir; sürenin sonunda veriler 13. maddeye göre silinir. Hizmet yalnızca
+        tacir ve kurumsal müşterilere sunulur. Ödenen bedel iade edilmez.
       </p>
       <p>
         <strong>8. Hizmet seviyesi ve destek.</strong> Şirket, Sistemin aylık %99 erişilebilir olmasını hedefler; planlı bakımlar en az 48
