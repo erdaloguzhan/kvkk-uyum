@@ -1,8 +1,7 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ORG_ADMIN_ROLE_KEY, SYSTEM_ROLES } from '@kvkk/shared';
 import { eq, getTableColumns } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service';
-import { AppConfig, CONFIG } from '../config';
 import { Database, InjectDb } from '../db/db.module';
 import { memberships, organizations, roles } from '../db/schema';
 
@@ -43,7 +42,6 @@ const LOGO_TYPES: Record<string, (b: Buffer) => boolean> = {
 export class OrganizationsService {
   constructor(
     @InjectDb() private readonly db: Database,
-    @Inject(CONFIG) private readonly config: AppConfig,
     private readonly audit: AuditService,
   ) {}
 
@@ -57,8 +55,9 @@ export class OrganizationsService {
         .insert(organizations)
         .values({
           ...profile,
-          licenseStatus: 'trial',
-          licenseExpiresAt: new Date(Date.now() + this.config.trialDays * 24 * 60 * 60 * 1000),
+          // Deneme lisansı yok (Erdal, 2026-12-07): ürün yıllık satılır, kuruluş 1 yıllık aktif lisansla başlar.
+          licenseStatus: 'active',
+          licenseExpiresAt: oneYearFromNow(),
         })
         .returning(ORG_COLUMNS);
       const createdRoles = await tx
@@ -159,4 +158,11 @@ export class OrganizationsService {
     await this.audit.record({ action: 'organization.logo_removed', organizationId: orgId, userId, entityType: 'organization', entityId: orgId });
     return org;
   }
+}
+
+/** Bugünden 1 yıl sonrası (aynı gün ve saat). */
+function oneYearFromNow(now = new Date()) {
+  const d = new Date(now);
+  d.setFullYear(d.getFullYear() + 1);
+  return d;
 }

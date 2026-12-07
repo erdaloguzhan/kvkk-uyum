@@ -11,7 +11,6 @@ const envSchema = z.object({
     'DATA_ENCRYPTION_KEY 32 baytlık base64 bir değer olmalı (openssl rand -base64 32)',
   ),
   PORT: z.coerce.number().default(3000),
-  TRIAL_DAYS: z.coerce.number().int().positive().default(30),
   CONTENT_DIR: z.string().optional(),
   ALARM_INTERVAL_MINUTES: z.coerce.number().int().min(0).default(60),
   SMTP_URL: z.string().optional(),
@@ -27,7 +26,6 @@ export interface AppConfig {
   databaseUrl: string;
   jwtSecret: string;
   port: number;
-  trialDays: number;
   /** Doküman şablonlarının bulunduğu klasör (depodaki content/). */
   contentDir: string;
   /** Hatırlatma ve gecikme alarmlarının kaç dakikada bir taranacağı (0: kapalı). */
@@ -53,7 +51,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     databaseUrl: e.DATABASE_URL,
     jwtSecret: e.JWT_SECRET,
     port: e.PORT,
-    trialDays: e.TRIAL_DAYS,
     contentDir: e.CONTENT_DIR || path.resolve(__dirname, '../../../content'),
     alarmIntervalMinutes: e.ALARM_INTERVAL_MINUTES,
     smtpUrl: e.SMTP_URL || undefined,
