@@ -218,7 +218,8 @@ function LicenseDialog({ org, onClose, onSaved }: { org: AdminOrganization; onCl
         <ErrorAlert error={error} />
         <Field label="Durum" htmlFor="license-status">
           <select id="license-status" value={status} onChange={(e) => setStatus(e.target.value as AdminOrganization['licenseStatus'])}>
-            <option value="trial">Deneme</option>
+            {/* Deneme lisansı kaldırıldı (2026-12-07); yalnızca eski deneme kayıtlarında görünür. */}
+            {org.licenseStatus === 'trial' && <option value="trial">Deneme</option>}
             <option value="active">Aktif</option>
             <option value="expired">Süresi doldu</option>
           </select>
