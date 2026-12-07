@@ -29,6 +29,23 @@ export function LegalLinks({ kind }: { kind: 'panel' | 'portal' }) {
   );
 }
 
+/**
+ * Oturum açıldıktan sonra her sayfanın altında, menü yazılarından küçük puntoyla gösterilen
+ * hukuki metin bağlantıları (Erdal, 07.12.2026). Giriş ekranındakiyle aynı metinler, yeni sekmede açılır.
+ */
+export function PageLegalFooter({ kind }: { kind: 'panel' | 'portal' }) {
+  const links = kind === 'portal' ? PORTAL_LEGAL : PANEL_LEGAL;
+  return (
+    <footer className="page-legal" aria-label="Hukuki metinler">
+      {links.map((l) => (
+        <a key={l.href} href={l.href} target="_blank" rel="noopener">
+          {l.label}
+        </a>
+      ))}
+    </footer>
+  );
+}
+
 /** Hukuki metin sayfası: logo, başlık, metin ve (panel metinlerinde) diğer metinlere bağlantılar. */
 export function LegalPage({
   title,

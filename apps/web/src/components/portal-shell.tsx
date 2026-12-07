@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { ReactNode, useEffect, useState } from 'react';
 import { portalLogout } from '@/lib/portal-api';
 import { Logo } from './logo';
+import { PageLegalFooter } from './legal';
 
 export const PORTAL_BRAND = 'KVK Uyum Yönetim Sistemi Çalışan Paneli';
 
@@ -56,7 +57,10 @@ export function PortalShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </nav>
-      <main className="main">{children}</main>
+      <main className="main">
+        <div className="main-body">{children}</div>
+        <PageLegalFooter kind="portal" />
+      </main>
     </div>
   );
 }
