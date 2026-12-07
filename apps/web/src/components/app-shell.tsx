@@ -28,6 +28,7 @@ const NAV_GROUPS: NavItem[][] = [
     { href: '/', label: 'Özet' },
     { href: '/kurulus', label: 'Kuruluş Bilgileri', permission: PERMISSIONS.ORG_READ },
     { href: '/calisanlar', label: 'Çalışanlar', permission: PERMISSIONS.EMPLOYEES_READ },
+    { href: '/farkindalik-egitimleri', label: 'Farkındalık Eğitimleri', permission: PERMISSIONS.EMPLOYEES_READ },
     { href: '/dokumanlar', label: 'KVK Dokümanları', permission: PERMISSIONS.DOCUMENTS_READ },
     { href: '/envanter', label: 'Kişisel Veri Envanteri', permission: PERMISSIONS.INVENTORY_READ },
   ],

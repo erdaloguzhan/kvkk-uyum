@@ -854,3 +854,27 @@ export interface DestructionRecord {
   officerName: string | null;
   createdAt: string;
 }
+
+/** "Farkındalık Eğitimleri" raporunun satırı (kuruluş paneli). participantId null ise çalışana o yıl eğitim atanmamıştır. */
+export interface TrainingReportRow {
+  participantId: string | null;
+  employeeId: string;
+  fullName: string;
+  terminationDate: string | null;
+  trainingName: string | null;
+  groupName: string | null;
+  sentAt: string | null;
+  completedAt: string | null;
+  preTestScore: number | null;
+  postTestScore: number | null;
+  /** null: o yıl eğitim atanmadı, durum boş görünür. */
+  status: 'completed' | 'not_completed' | null;
+  detail: 'completed' | 'not_assigned' | 'not_sent' | 'not_started' | 'in_progress' | 'failed';
+}
+
+export interface TrainingReport {
+  year: number;
+  years: number[];
+  summary: { employees: number; completedEmployees: number; notCompletedEmployees: number; notAssignedEmployees: number };
+  items: TrainingReportRow[];
+}

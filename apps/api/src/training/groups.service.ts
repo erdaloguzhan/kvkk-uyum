@@ -289,6 +289,8 @@ export class GroupsService {
         id: trainingParticipants.id,
         groupId: trainingGroups.id,
         groupName: trainingGroups.name,
+        groupAssignedAt: trainingGroups.assignedAt,
+        groupCreatedAt: trainingGroups.createdAt,
         organizationName: organizations.name,
         trainingName: trainings.name,
         passScore: trainings.passScore,

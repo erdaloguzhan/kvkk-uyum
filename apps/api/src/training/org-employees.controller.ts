@@ -23,9 +23,11 @@ import { ZodPipe } from '../common/zod.pipe';
 import { employeesTemplateXlsx } from './employees-import';
 import { EmployeesService } from './employees.service';
 import { sendFile, XLSX_MIME } from './files';
+import { TrainingReportService } from './training-report.service';
 import { employeeBody } from './training.schema';
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const reportQuery = z.object({ year: z.coerce.number().int().min(2000).max(2100).optional() });
 const importQuery = z.object({ dryRun: z.enum(['true', 'false']).default('false') });
 
 /**
@@ -36,12 +38,22 @@ const importQuery = z.object({ dryRun: z.enum(['true', 'false']).default('false'
  */
 @Controller('employees')
 export class OrgEmployeesController {
-  constructor(private readonly employees: EmployeesService) {}
+  constructor(
+    private readonly employees: EmployeesService,
+    private readonly trainingReport: TrainingReportService,
+  ) {}
 
   @Get()
   @RequirePermissions(PERMISSIONS.EMPLOYEES_READ)
   async list(@CurrentOrg() org: OrgContext) {
     return { items: await this.employees.list(org.id) };
+  }
+
+  /** "Farkındalık Eğitimleri" raporu: yıla göre çalışanların eğitimleri, Tamamladı / Tamamlamadı (Erdal 07.12.2026). */
+  @Get('training-report')
+  @RequirePermissions(PERMISSIONS.EMPLOYEES_READ)
+  report(@CurrentOrg() org: OrgContext, @Query(new ZodPipe(reportQuery)) query: z.infer<typeof reportQuery>) {
+    return this.trainingReport.report(org.id, query.year);
   }
 
   @Post()

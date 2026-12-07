@@ -8,6 +8,7 @@ import { OrgEmployeesController } from './org-employees.controller';
 import { EmployeesService } from './employees.service';
 import { ExportController } from './export.controller';
 import { GroupsService } from './groups.service';
+import { TrainingReportService } from './training-report.service';
 import { PortalAuthService } from './portal-auth.service';
 import { PortalDocumentsService } from './portal-documents.service';
 import { PortalService } from './portal.service';
@@ -29,6 +30,7 @@ import { TrainingsService } from './trainings.service';
     TrainersService,
     TrainingsService,
     GroupsService,
+    TrainingReportService,
     PortalAuthService,
     PortalService,
     PortalDocumentsService,
