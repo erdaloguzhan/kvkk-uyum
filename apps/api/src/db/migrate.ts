@@ -15,7 +15,7 @@ export async function runMigrations(databaseUrl: string) {
   }
 }
 
-/** Şifreli saklanan telefon sütunları; `hash` varsa arama özeti de doldurulur (0032). */
+/** Şifreli saklanan telefon sütunları; `hash` varsa arama özeti de doldurulur (0033). */
 const PHONE_COLUMNS: { table: string; column: string; hash?: string }[] = [
   { table: 'users', column: 'phone' },
   { table: 'employees', column: 'phone', hash: 'phone_hash' },
@@ -25,7 +25,7 @@ const PHONE_COLUMNS: { table: string; column: string; hash?: string }[] = [
 ];
 
 /**
- * 0032 öncesinde düz metin kaydedilmiş cep telefonlarını şifreler; çalışanlarda özetini doldurur.
+ * 0033 öncesinde düz metin kaydedilmiş cep telefonlarını şifreler; çalışanlarda özetini doldurur.
  * Her açılışta çalışır; şifrelenecek kayıt yoksa hiçbir şey yapmaz. Hata olursa hiçbir kayıt değişmez.
  */
 export async function encryptPhones(pool: Pool) {

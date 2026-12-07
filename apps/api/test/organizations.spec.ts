@@ -23,7 +23,7 @@ describe('Kuruluşlar, üyeler ve roller', () => {
     return { admin, orgId, as };
   }
 
-  it('kuruluş oluşturur, sabit rolleri ve deneme lisansını ekler', async () => {
+  it('kuruluş oluşturur, sabit rolleri ve 1 yıllık aktif lisansı ekler', async () => {
     const { admin, orgId, as } = await setupOrg();
     const me = await request(server)
       .get('/api/v1/auth/me')
@@ -32,7 +32,7 @@ describe('Kuruluşlar, üyeler ve roller', () => {
     expect(me.body.organizations).toHaveLength(1);
     expect(me.body.organizations[0]).toMatchObject({
       id: orgId,
-      licenseStatus: 'trial',
+      licenseStatus: 'active',
       role: { key: 'officer_approver' },
     });
 

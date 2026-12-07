@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { roleHome, useSession } from '@/lib/session';
 import { openUserGuide } from '@/lib/user-guide';
 import { OrgBrand } from './logo';
+import { PageLegalFooter } from './legal';
 import { Alert, Empty, Loading } from './ui';
 import { formatDate } from '@/lib/labels';
 import type { OrgMembership } from '@/lib/types';
@@ -26,6 +27,7 @@ const NAV_GROUPS: NavItem[][] = [
   [
     { href: '/', label: 'Özet' },
     { href: '/kurulus', label: 'Kuruluş Bilgileri', permission: PERMISSIONS.ORG_READ },
+    { href: '/calisanlar', label: 'Çalışanlar', permission: PERMISSIONS.EMPLOYEES_READ },
     { href: '/dokumanlar', label: 'KVK Dokümanları', permission: PERMISSIONS.DOCUMENTS_READ },
     { href: '/envanter', label: 'Kişisel Veri Envanteri', permission: PERMISSIONS.INVENTORY_READ },
   ],
@@ -151,25 +153,28 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </nav>
       <main className="main">
-        {org && blocked ? (
-          <div className="card">
-            <Empty title="Bu sayfayı görüntüleme yetkiniz yok">
-              Rolünüz bu bölüme erişim içermiyor. <Link href="/">Özete dön</Link>
-            </Empty>
-          </div>
-        ) : org || pathname === '/profil' ? (
-          <>
-            {org && <LicenseNotice org={org} />}
-            {children}
-          </>
-        ) : (
-          <div className="card">
-            <Empty title="Hesabınız henüz bir kuruluşa bağlı değil">
-              Kuruluşunuz sisteme eklendiğinde veya bir kuruluş sizi davet ettiğinde burada görünecek. Yardım için sistem
-              yöneticinizle iletişime geçin.
-            </Empty>
-          </div>
-        )}
+        <div className="main-body">
+          {org && blocked ? (
+            <div className="card">
+              <Empty title="Bu sayfayı görüntüleme yetkiniz yok">
+                Rolünüz bu bölüme erişim içermiyor. <Link href="/">Özete dön</Link>
+              </Empty>
+            </div>
+          ) : org || pathname === '/profil' ? (
+            <>
+              {org && <LicenseNotice org={org} />}
+              {children}
+            </>
+          ) : (
+            <div className="card">
+              <Empty title="Hesabınız henüz bir kuruluşa bağlı değil">
+                Kuruluşunuz sisteme eklendiğinde veya bir kuruluş sizi davet ettiğinde burada görünecek. Yardım için sistem
+                yöneticinizle iletişime geçin.
+              </Empty>
+            </div>
+          )}
+        </div>
+        <PageLegalFooter kind="panel" />
       </main>
     </div>
   );

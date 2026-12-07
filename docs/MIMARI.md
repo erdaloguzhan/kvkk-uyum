@@ -129,7 +129,7 @@ kvkk-uyum/
   ([EGITIM.md](EGITIM.md)).
 - **İş akışı:** Görevler (tür, atanan, son tarih, hatırlatma günleri, tekrar 1/3/6/12 ay), bildirimler (uygulama içi + e-posta),
   onay talepleri (`approval_requests.kind`: yayın veya çıkarma). Yönetim paneli de eğitimcilere görev atar (`organization_id` boş görev ve bildirimler).
-- **Lisans:** Kuruluş açılınca `TRIAL_DAYS` (varsayılan 30) gün deneme başlar; lisans bitişi yönetim panelinden girilir. Süresi dolan
+- **Lisans:** Deneme lisansı yoktur (Erdal, 2026-12-07); kuruluş açılınca 1 yıllık aktif lisans başlar, bitiş tarihi yönetim panelinden değiştirilebilir. Süresi dolan
   kuruluş **salt okunur** olur (Erdal, 2026-10-29): giriş, görüntüleme ve indirme serbest; ekleme ve değiştirme kapalı (bildirimi okundu
   yapmak ve destek talebi açmak serbest). Eğitim Portalı ve başvuru formu etkilenmez.
 - **Kuruluş verisinin silinmesi:** Abonelik bitişinden 15 gün sonra listede "Silinmeli" etiketi çıkar. Yönetim paneli önce kuruluşun

@@ -3,7 +3,7 @@ import { decryptField } from '../src/common/field-crypto';
 import { encryptPhones } from '../src/db/migrate';
 import { phoneHash } from '../src/training/phone';
 
-/** 0032 öncesi düz metin telefonların açılışta şifrelenmesi (encryptPhones). */
+/** 0033 öncesi düz metin telefonların açılışta şifrelenmesi (encryptPhones). */
 describe('telefon şifreleme geçişi', () => {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   afterAll(() => pool.end());

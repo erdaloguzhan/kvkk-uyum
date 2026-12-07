@@ -39,7 +39,11 @@ olan noktalar ve nedenleri:
 
 ## Yetkiler
 
-- **Platform yöneticisi:** her şey; kuruluş çalışanları (kuruluş sayfasında) ve eğitimciler yalnızca onun.
+- **Platform yöneticisi:** her şey; kuruluş çalışanları (kuruluş sayfasında) ve eğitimciler. Portal erişimi gönderme yalnızca onun.
+- **Kuruluş (Erdal, 06.12.2026):** KVKK Sorumlusu ve Sorumlu + Yönetici, panellerindeki **Çalışanlar** menüsünden (`/calisanlar`)
+  kendi kuruluşlarının çalışanlarını ekler, düzenler, siler ve Excel'den içe aktarır (`/employees`, yetki `employees.manage`);
+  kurallar yönetim panelindekiyle aynıdır (telefon kuruluşta tekil, telefon sonra e-posta eşleşmesi, T.C. kimlik no yok).
+  Yönetici listeyi yalnızca görür (`employees.read`). Değişiklikler işlem kayıtlarına yazılır (`training.employee_*`).
 - **Eğitimci:** eğitim içerikleri, sorular, gruplar, gönderim, sonuçlar ve sertifika. Pasif eğitimci giremez.
 - **Katılımcı:** yalnızca Eğitim Portalı (`/egitim`: Özet, KVK Dokümanları, Eğitimlerim, Profil) ve kendisine gönderilen eğitimler.
 

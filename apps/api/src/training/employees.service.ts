@@ -20,7 +20,7 @@ function checkDates(input: Partial<EmployeeInput>) {
   }
 }
 
-/** Kuruluş (müşteri) çalışanları. Yönetim panelinde kuruluş sayfasından yönetilir. */
+/** Kuruluş (müşteri) çalışanları: yönetim panelinde kuruluş sayfasından ve kuruluşun Sorumlu panelindeki "Çalışanlar" menüsünden. */
 @Injectable()
 export class EmployeesService {
   constructor(
@@ -37,7 +37,7 @@ export class EmployeesService {
       .where(eq(employees.organizationId, orgId))
       .groupBy(employees.id);
     return rows
-      .map((r) => ({ ...r.employee, trainingCount: r.trainingCount }))
+      .map((r) => ({ ...publicEmployee(r.employee), trainingCount: r.trainingCount }))
       .sort((a, b) => byTurkish(fullName(a), fullName(b)));
   }
 
@@ -56,7 +56,7 @@ export class EmployeesService {
       entityType: 'employee',
       entityId: row.id,
     });
-    return row;
+    return publicEmployee(row);
   }
 
   async update(adminId: string, orgId: string, id: string, input: Partial<EmployeeInput>) {
@@ -77,7 +77,7 @@ export class EmployeesService {
       entityId: id,
       metadata: { fields: Object.keys(input) },
     });
-    return row;
+    return publicEmployee(row);
   }
 
   async remove(adminId: string, orgId: string, id: string) {
@@ -220,4 +220,10 @@ export class EmployeesService {
       .where(and(eq(employees.phoneHash, phoneHash(phone)), ne(employees.organizationId, orgId)));
     return others.some((o) => nameKey(o) !== nameKey(person));
   }
+}
+
+/** API yanıtında telefonun arama özeti gösterilmez. */
+function publicEmployee<T extends { phoneHash?: string | null }>(row: T): Omit<T, 'phoneHash'> {
+  const { phoneHash: _hash, ...rest } = row;
+  return rest;
 }
