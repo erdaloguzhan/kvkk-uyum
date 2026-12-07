@@ -867,13 +867,14 @@ export interface TrainingReportRow {
   completedAt: string | null;
   preTestScore: number | null;
   postTestScore: number | null;
-  status: 'completed' | 'not_completed';
+  /** null: o yıl eğitim atanmadı, durum boş görünür. */
+  status: 'completed' | 'not_completed' | null;
   detail: 'completed' | 'not_assigned' | 'not_sent' | 'not_started' | 'in_progress' | 'failed';
 }
 
 export interface TrainingReport {
   year: number;
   years: number[];
-  summary: { employees: number; completedEmployees: number; notCompletedEmployees: number };
+  summary: { employees: number; completedEmployees: number; notCompletedEmployees: number; notAssignedEmployees: number };
   items: TrainingReportRow[];
 }

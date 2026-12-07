@@ -9,7 +9,8 @@ const byTurkish = (a: string, b: string) => a.localeCompare(b, 'tr');
 const TR_OFFSET_MS = 3 * 60 * 60 * 1000;
 const yearOf = (d: Date) => new Date(d.getTime() + TR_OFFSET_MS).getUTCFullYear();
 
-export type ReportStatus = 'completed' | 'not_completed';
+/** null: çalışana o yıl eğitim atanmadı; durum boş gösterilir (Erdal 07.12.2026). */
+export type ReportStatus = 'completed' | 'not_completed' | null;
 /** Tamamlamadı durumunun ayrıntısı. */
 export type ReportDetail = 'completed' | 'not_assigned' | 'not_sent' | 'not_started' | 'in_progress' | 'failed';
 
@@ -35,7 +36,8 @@ export interface TrainingReportRow {
  *
  * Bir eğitimin yılı, çalışana gönderildiği tarihtir; henüz gönderilmediyse grubun başlatıldığı, o da yoksa
  * grubun oluşturulduğu tarih. O yıl çalışmış (işe giriş yıl sonundan önce, çıkış yıl başından sonra) ama
- * hiçbir eğitime atanmamış çalışanlar da "Tamamlamadı (eğitim atanmadı)" olarak listelenir.
+ * hiçbir eğitime atanmamış çalışanlar da listelenir; durumları boştur (Erdal 07.12.2026: atama yapılmadıysa
+ * boş görünsün, atanıp bitirilmediyse "Tamamlamadı").
  */
 @Injectable()
 export class TrainingReportService {
@@ -110,23 +112,30 @@ export class TrainingReportService {
         completedAt: null,
         preTestScore: null,
         postTestScore: null,
-        status: 'not_completed',
+        status: null,
         detail: 'not_assigned',
       });
     }
     items.sort((a, b) => byTurkish(a.fullName, b.fullName) || byTurkish(a.trainingName ?? '', b.trainingName ?? ''));
 
-    // Özet çalışan başına: o yıl en az bir eğitimi tamamlayan çalışan "tamamladı" sayılır.
-    const people = new Map<string, boolean>();
-    for (const r of items) people.set(r.employeeId, (people.get(r.employeeId) ?? false) || r.status === 'completed');
-    const completedEmployees = [...people.values()].filter(Boolean).length;
+    // Özet çalışan başına: o yıl en az bir eğitimi tamamlayan "tamamladı", eğitimi olup hiçbirini bitirmeyen
+    // "tamamlamadı", hiç eğitimi atanmayan "atanmadı" sayılır.
+    const people = new Map<string, ReportStatus>();
+    for (const r of items) {
+      const prev = people.get(r.employeeId);
+      people.set(r.employeeId, prev === 'completed' || r.status === 'completed' ? 'completed' : (prev ?? r.status));
+    }
+    const statuses = [...people.values()];
+    const completedEmployees = statuses.filter((v) => v === 'completed').length;
+    const notCompletedEmployees = statuses.filter((v) => v === 'not_completed').length;
     return {
       year,
       years,
       summary: {
         employees: people.size,
         completedEmployees,
-        notCompletedEmployees: people.size - completedEmployees,
+        notCompletedEmployees,
+        notAssignedEmployees: people.size - completedEmployees - notCompletedEmployees,
       },
       items,
     };

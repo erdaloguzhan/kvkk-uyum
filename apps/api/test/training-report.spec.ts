@@ -60,8 +60,8 @@ describe('Farkındalık Eğitimleri raporu', () => {
     expect(byName['Ali Yılmaz']).toMatchObject({ status: 'completed', detail: 'completed', trainingName: 'KVKK Farkındalık' });
     expect(byName['Ayşe Kaya']).toMatchObject({ status: 'not_completed', detail: 'not_started' });
     expect(byName['Yeni Çalışan']).toMatchObject({ status: 'not_completed', detail: 'not_sent' });
-    expect(byName['Can Demir']).toMatchObject({ status: 'not_completed', detail: 'not_assigned', participantId: null });
-    expect(r2026.body.summary).toEqual({ employees: 4, completedEmployees: 1, notCompletedEmployees: 3 });
+    expect(byName['Can Demir']).toMatchObject({ status: null, detail: 'not_assigned', participantId: null });
+    expect(r2026.body.summary).toEqual({ employees: 4, completedEmployees: 1, notCompletedEmployees: 2, notAssignedEmployees: 1 });
 
     const r2025 = await request(server).get('/api/v1/employees/training-report?year=2025').set(as(owner.accessToken)).expect(200);
     const names2025 = r2025.body.items.map((r: any) => `${r.fullName}:${r.detail}`).sort();

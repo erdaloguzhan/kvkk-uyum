@@ -18,7 +18,8 @@ const DETAIL: Record<TrainingReportRow['detail'], string> = {
   failed: 'Son test geçme notunun altında',
 };
 
-const statusText = (r: TrainingReportRow) => (r.status === 'completed' ? 'Tamamladı' : 'Tamamlamadı');
+/** Eğitim atanmamış çalışanın durumu boş görünür (Erdal 07.12.2026). */
+const statusText = (r: TrainingReportRow) => (r.status === 'completed' ? 'Tamamladı' : r.status === 'not_completed' ? 'Tamamlamadı' : '');
 
 const EXPORT_COLUMNS: ExportColumn<TrainingReportRow>[] = [
   { label: 'Adı Soyadı', value: (r) => r.fullName },
@@ -29,11 +30,11 @@ const EXPORT_COLUMNS: ExportColumn<TrainingReportRow>[] = [
   { label: 'Ön test', value: (r) => r.preTestScore },
   { label: 'Eğitim notu', value: (r) => r.postTestScore },
   { label: 'Durum', value: statusText },
-  { label: 'Açıklama', value: (r) => DETAIL[r.detail] },
+  { label: 'Açıklama', value: (r) => (r.status ? DETAIL[r.detail] : '') },
   { label: 'İşten çıkış tarihi', value: (r) => formatDate(r.terminationDate) },
 ];
 
-type StatusFilter = '' | 'completed' | 'not_completed';
+type StatusFilter = '' | 'completed' | 'not_completed' | 'not_assigned';
 
 /**
  * Farkındalık Eğitimleri (Erdal 07.12.2026): çalışanların eğitim sonuçları yıllara göre; her çalışan
@@ -45,7 +46,7 @@ export default function AwarenessTrainingsPage() {
   const [status, setStatus] = useState<StatusFilter>('');
   const report = useApi<TrainingReport>('employees/training-report', year ? { year } : undefined);
   const data = report.data;
-  const rows = (data?.items ?? []).filter((r) => !status || r.status === status);
+  const rows = (data?.items ?? []).filter((r) => !status || (status === 'not_assigned' ? r.status === null : r.status === status));
   const s = data?.summary;
 
   return (
@@ -55,8 +56,9 @@ export default function AwarenessTrainingsPage() {
         description={
           <>
             Çalışanlarınızın KVKK farkındalık eğitimleri yıllara göre. Eğitimin yılı, eğitimin çalışana gönderildiği tarihtir.
-            Son testi geçme notuyla bitiren çalışan &ldquo;Tamamladı&rdquo;, bitirmeyen veya o yıl eğitim atanmamış çalışan
-            &ldquo;Tamamlamadı&rdquo; olarak görünür. Eğitimler Bi Artı tarafından gönderilir.
+            Son testi geçme notuyla bitiren çalışan &ldquo;Tamamladı&rdquo;, eğitimi atanıp bitirmeyen çalışan
+            &ldquo;Tamamlamadı&rdquo; olarak görünür; o yıl eğitim atanmamış çalışanın durumu boştur. Eğitimler Bi Artı
+            tarafından gönderilir.
           </>
         }
         actions={
@@ -79,17 +81,22 @@ export default function AwarenessTrainingsPage() {
           <option value="">Tüm çalışanlar</option>
           <option value="completed">Tamamlayanlar</option>
           <option value="not_completed">Tamamlamayanlar</option>
+          <option value="not_assigned">Eğitim atanmayanlar</option>
         </select>
       </div>
       <ErrorAlert error={report.error} />
       {s && (
         <div className="grid grid-4" style={{ marginBottom: 16 }}>
-          <Stat label={`${data.year} yılında çalışan`} value={s.employees} />
           <Stat label="Tamamladı" value={s.completedEmployees} />
           <Stat label="Tamamlamadı" value={s.notCompletedEmployees} tone={s.notCompletedEmployees > 0 ? 'warn' : undefined} />
+          <Stat label="Eğitim atanmadı" value={s.notAssignedEmployees} />
           <Stat
-            label="Tamamlama oranı"
-            value={s.employees ? `%${Math.round((s.completedEmployees / s.employees) * 100)}` : '—'}
+            label="Tamamlama oranı (eğitim atananlarda)"
+            value={
+              s.completedEmployees + s.notCompletedEmployees
+                ? `%${Math.round((s.completedEmployees / (s.completedEmployees + s.notCompletedEmployees)) * 100)}`
+                : '—'
+            }
           />
         </div>
       )}
@@ -128,8 +135,12 @@ export default function AwarenessTrainingsPage() {
                     <td>{r.preTestScore ?? '—'}</td>
                     <td>{r.postTestScore ?? '—'}</td>
                     <td>
-                      <Badge kind={r.status === 'completed' ? 'success' : 'warning'}>{statusText(r)}</Badge>
-                      <div className="muted small">{DETAIL[r.detail]}</div>
+                      {r.status && (
+                        <>
+                          <Badge kind={r.status === 'completed' ? 'success' : 'warning'}>{statusText(r)}</Badge>
+                          <div className="muted small">{DETAIL[r.detail]}</div>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))}
