@@ -80,7 +80,12 @@ p { margin: 0 0 0.75rem; }
 .sidebar-footer a { color: var(--sidebar-text); text-decoration: underline; }
 .sidebar-footer a.active { color: #fff; font-weight: 600; }
 .org-select { width: 100%; margin: 4px 0 12px; }
-.main { padding: 28px 32px 48px; max-width: 1200px; width: 100%; min-width: 0; }
+.main { padding: 28px 32px 20px; max-width: 1200px; width: 100%; min-width: 0; display: flex; flex-direction: column; }
+.main-body { flex: 1; padding-bottom: 28px; }
+/* Her sayfanın altındaki hukuki metin bağlantıları: menü yazısından küçük punto. */
+.page-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.75rem; }
+.page-legal a { color: var(--text-3); }
+.page-legal a:hover { color: var(--text-2); }
 .topbar { display: none; }
 
 @media (max-width: 860px) {
@@ -92,7 +97,7 @@ p { margin: 0 0 0.75rem; }
     background: var(--sidebar); color: #fff; position: sticky; top: 0; z-index: 10;
   }
   .topbar button { background: none; border: 0; color: #fff; font-size: 1.4rem; cursor: pointer; padding: 0 4px; }
-  .main { padding: 20px 16px 40px; }
+  .main { padding: 20px 16px 16px; }
   .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 15; }
 }
 

@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { Empty, Loading } from './ui';
 import { Logo } from './logo';
+import { PageLegalFooter } from './legal';
 
 interface NavItem {
   href: string;
@@ -179,17 +180,20 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </div>
       </nav>
       <main className="main">
-        {allowed ? (
-          children
-        ) : (
-          <div className="card">
-            <Empty title="Bu sayfaya erişiminiz yok">
-              {me.isTrainer
-                ? 'Eğitimci hesabıyla yalnızca eğitim bölümünü kullanabilirsiniz.'
-                : 'Yönetim paneli yalnızca platform yöneticilerine açıktır.'}
-            </Empty>
-          </div>
-        )}
+        <div className="main-body">
+          {allowed ? (
+            children
+          ) : (
+            <div className="card">
+              <Empty title="Bu sayfaya erişiminiz yok">
+                {me.isTrainer
+                  ? 'Eğitimci hesabıyla yalnızca eğitim bölümünü kullanabilirsiniz.'
+                  : 'Yönetim paneli yalnızca platform yöneticilerine açıktır.'}
+              </Empty>
+            </div>
+          )}
+        </div>
+        <PageLegalFooter kind="panel" />
       </main>
     </div>
   );
