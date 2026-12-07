@@ -34,9 +34,12 @@ export function KosullarContent() {
         <Link href="/hukuki/kullanici-aydinlatma-metni">Kullanıcı Aydınlatma Metni</Link>'ne göre işlenir.
       </p>
       <p>
-        <strong>7. Ücret, deneme süresi ve ödeme.</strong> Hizmet bedeli teklifte belirtilir ve yıllık peşin faturalanır. Yeni kuruluşlara
-        30 günlük ücretsiz deneme süresi tanınabilir. Lisans süresi sona erdiğinde ve yenilenmediğinde Sisteme erişim salt okunur hale
-        gelir. Peşin ödenen bedel, Şirketten kaynaklanan fesih dışında iade edilmez.
+        <strong>7. Ücret ve ödeme.</strong> Hizmet bedeli fiyat listesinde (biartidanismanlik.com ürün sayfası) belirtilir, KDV dahildir
+        ve yıllık peşin ödenir. Bedel, 30 çalışana kadar uzaktan KVKK farkındalık eğitimini kapsar; 30'u aşan her çalışan için ayrıca
+        eğitim ücreti alınır. Abonelik, süre sonunda ürün bedelinin yarısı ödenerek 1 yıl daha yenilenebilir. Abonelik süresi sona
+        erdiğinde ve yenilenmediğinde Sistem 1 (bir) ay süreyle yalnızca okuma modunda kullanılabilir, yeni işlem yapılamaz. Bu sürenin
+        ilk 15 günü içinde Müşteri verilerinin teslimini isteyebilir; sürenin sonunda veriler 13. maddeye göre silinir. Hizmet yalnızca
+        tacir ve kurumsal müşterilere sunulur. Ödenen bedel iade edilmez.
       </p>
       <p>
         <strong>8. Hizmet seviyesi ve destek.</strong> Şirket, Sistemin aylık %99 erişilebilir olmasını hedefler; planlı bakımlar en az 48
