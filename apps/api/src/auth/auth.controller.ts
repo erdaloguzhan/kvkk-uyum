@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
 import { AuditMode } from '../audit/audit.interceptor';
 import { passwordSchema } from '../common/password-policy';
-import { AppRequest, AuthUser, clientInfo, CurrentUser, Public } from '../common/request-context';
+import { AllowReadOnly, AppRequest, AuthUser, clientInfo, CurrentUser, Public } from '../common/request-context';
 import { ZodPipe } from '../common/zod.pipe';
 import { AuthService } from './auth.service';
 import { CaptchaService } from './captcha.service';
@@ -124,6 +124,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @AllowReadOnly()
   @HttpCode(204)
   async logout(
     @Req() req: AppRequest,

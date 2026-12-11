@@ -37,10 +37,18 @@ export class PasswordResetService {
    */
   async request(email: string, client: { ip: string | null; userAgent: string | null }, challengeId?: string) {
     const [user] = await this.db
-      .select({ id: users.id, email: users.email, fullName: users.fullName, phone: users.phone, isActive: users.isActive })
+      .select({
+        id: users.id,
+        email: users.email,
+        fullName: users.fullName,
+        phone: users.phone,
+        isActive: users.isActive,
+        readOnly: users.readOnly,
+      })
       .from(users)
       .where(sql`lower(${users.email}) = lower(${email.trim()})`);
-    if (!user?.isActive) return;
+    // Salt okunur (DEMO) hesabın şifresi sıfırlanamaz; yanıt diğer hesaplarla aynıdır.
+    if (!user?.isActive || user.readOnly) return;
 
     const token = await this.createToken(user.id, RESET_TTL_MS);
     const viaSms = challengeId ? await this.sendSmsCode(user, challengeId) : false;
@@ -118,8 +126,11 @@ export class PasswordResetService {
       .where(and(eq(passwordResetCodes.id, challenge.id), isNull(passwordResetCodes.consumedAt)))
       .returning({ id: passwordResetCodes.id });
     if (consumed.length === 0) throw invalid();
-    const [user] = await this.db.select({ isActive: users.isActive }).from(users).where(eq(users.id, challenge.userId));
-    if (!user?.isActive) throw invalid();
+    const [user] = await this.db
+      .select({ isActive: users.isActive, readOnly: users.readOnly })
+      .from(users)
+      .where(eq(users.id, challenge.userId));
+    if (!user?.isActive || user.readOnly) throw invalid();
 
     await this.setPassword(challenge.userId, input.password);
     await this.audit.record({ action: 'auth.password_changed', userId: challenge.userId, metadata: { via: 'sms' }, ...client });

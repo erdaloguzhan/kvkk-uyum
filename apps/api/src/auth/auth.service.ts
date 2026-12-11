@@ -268,6 +268,7 @@ export class AuthService {
         fullName: users.fullName,
         phone: users.phone,
         isPlatformAdmin: users.isPlatformAdmin,
+        readOnly: users.readOnly,
         trainerActive: trainers.isActive,
       })
       .from(users)

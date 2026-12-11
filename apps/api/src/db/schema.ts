@@ -39,6 +39,11 @@ export const users = pgTable(
     phone: encryptedText('phone'),
     isActive: boolean('is_active').notNull().default(true),
     isPlatformAdmin: boolean('is_platform_admin').notNull().default(false),
+    /**
+     * Salt okunur hesap (DEMO kullanıcısı, Erdal 11.12.2026): giriş yapıp her şeyi görebilir ama hiçbir şeyi
+     * değiştiremez; GET dışındaki istekleri AuthGuard reddeder. Şifre sıfırlama da bu hesap için çalışmaz.
+     */
+    readOnly: boolean('read_only').notNull().default(false),
     failedLoginCount: integer('failed_login_count').notNull().default(0),
     lockedUntil: timestamp('locked_until', { withTimezone: true }),
     /**
