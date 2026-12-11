@@ -28,6 +28,9 @@ function LoginForm() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [account, setAccount] = useState<{ fullName: string; roleLabel: string | null } | null>(null);
   const [code, setCode] = useState('');
+  /** DEMO hesabı: ziyaretçiden doğrulama kodunun gideceği kendi cep telefonu istenir. */
+  const [needPhone, setNeedPhone] = useState(false);
+  const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const next = safeNext(params.get('sonra'));
@@ -57,17 +60,25 @@ function LoginForm() {
     setBusy(true);
     setError(null);
     try {
-      const res = await api<{
-        challengeId: string;
-        channel: 'sms' | 'email';
-        destination: string | null;
-        fullName: string;
-        roleLabel: string | null;
-      }>('auth/login', {
+      const res = await api<
+        | { phoneRequired: true }
+        | {
+            phoneRequired?: undefined;
+            challengeId: string;
+            channel: 'sms' | 'email';
+            destination: string | null;
+            fullName: string;
+            roleLabel: string | null;
+          }
+      >('auth/login', {
         method: 'POST',
-        body: { email, password, captchaToken: await solveCaptcha() },
+        body: { email, password, captchaToken: await solveCaptcha(), ...(needPhone ? { phone } : {}) },
         auth: false,
       });
+      if (res.phoneRequired) {
+        setNeedPhone(true);
+        return;
+      }
       setChallengeId(res.challengeId);
       setAccount({ fullName: res.fullName, roleLabel: res.roleLabel });
       setSentTo(res.channel === 'sms' && res.destination ? `${res.destination} numaralı cep telefonunuza SMS ile` : `${email} adresine`);
@@ -141,6 +152,44 @@ function LoginForm() {
           </button>
           <button type="button" className="btn-link" onClick={() => submitPassword()} disabled={busy}>
             Kodu yeniden gönder
+          </button>
+        </div>
+      </AuthCard>
+    );
+  }
+
+  if (needPhone) {
+    return (
+      <AuthCard legal="panel" title="Demo girişi" below={<PurchaseNote />} subtitle="Doğrulama kodunu almak için cep telefonu numaranızı yazın.">
+        <form className="form" onSubmit={submitPassword}>
+          <ErrorAlert error={error} />
+          <Field label="Cep telefonu" htmlFor="phone">
+            <input
+              id="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="05XX XXX XX XX"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              required
+              autoFocus
+            />
+          </Field>
+          <p className="small muted">
+            Numaranız yalnızca doğrulama kodunu göndermek ve demo kullanımıyla ilgili sizinle iletişime geçmek için kullanılır. Ayrıntılar{' '}
+            <a href="/hukuki/kullanici-aydinlatma-metni" target="_blank" rel="noopener">
+              Kullanıcı Aydınlatma Metni
+            </a>
+            &apos;nde.
+          </p>
+          <button className="btn btn-primary" disabled={busy}>
+            {busy ? 'Gönderiliyor…' : 'Kodu gönder'}
+          </button>
+        </form>
+        <div className="auth-links">
+          <button type="button" className="btn-link" onClick={() => setNeedPhone(false)}>
+            ← Geri dön
           </button>
         </div>
       </AuthCard>

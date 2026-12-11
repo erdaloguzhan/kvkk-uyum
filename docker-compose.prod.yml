@@ -38,6 +38,8 @@ services:
       VERIMOR_USERNAME: ${VERIMOR_USERNAME:-}
       VERIMOR_PASSWORD: ${VERIMOR_PASSWORD:-}
       SMS_HEADER: ${SMS_HEADER:-KVK UYUM}
+      # DEMO hesabıyla her girişte bu numaraya bilgi SMS'i gider (Erdal). Değiştirmek için .env'e yazın.
+      DEMO_NOTIFY_PHONE: ${DEMO_NOTIFY_PHONE:-05305453880}
       ALARM_INTERVAL_MINUTES: "60"
     depends_on:
       postgres:
