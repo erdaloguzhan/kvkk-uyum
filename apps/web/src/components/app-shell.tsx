@@ -163,6 +163,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           ) : org || pathname === '/profil' ? (
             <>
+              {me?.readOnly && (
+                <Alert kind="info">
+                  Bu bir <strong>DEMO</strong> hesabıdır; tüm bölümleri inceleyebilirsiniz, ancak kayıt ekleyemez, değiştiremez ve
+                  silemezsiniz. Gösterilen kuruluş ve kişiler örnek (hayali) verilerdir.
+                </Alert>
+              )}
               {org && <LicenseNotice org={org} />}
               {children}
             </>

@@ -5,6 +5,8 @@ import type { Request } from 'express';
 export interface AuthUser {
   id: string;
   email: string;
+  /** Salt okunur (DEMO) hesap. */
+  readOnly?: boolean;
 }
 
 export interface OrgContext {
@@ -21,6 +23,13 @@ export interface AppRequest extends Request {
 export const IS_PUBLIC = 'isPublic';
 /** Kimlik doğrulama gerektirmeyen uç nokta. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
+
+export const ALLOW_READ_ONLY = 'allowReadOnly';
+/** Salt okunur (DEMO) hesabın da çağırabileceği, veri değiştirmeyen POST uç noktası (ör. çıkış). */
+export const AllowReadOnly = () => SetMetadata(ALLOW_READ_ONLY, true);
+
+/** Salt okunur hesabın değişiklik isteğine verilen yanıt. */
+export const READ_ONLY_MESSAGE = 'Bu bir DEMO hesabıdır ve yalnızca görüntüleme yetkisi vardır; değişiklik yapılamaz.';
 
 export const ORG_PERMISSIONS = 'orgPermissions';
 /**

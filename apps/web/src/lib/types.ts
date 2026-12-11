@@ -49,6 +49,8 @@ export interface Me {
   phone: string | null;
   /** Yönetim paneline (/admin) erişebilir. */
   isPlatformAdmin: boolean;
+  /** Salt okunur DEMO hesabı: her şeyi görür, hiçbir şeyi değiştiremez (API reddeder). */
+  readOnly?: boolean;
   /** Aktif eğitimci: yönetim panelinde yalnızca eğitim bölümünü görür. */
   isTrainer: boolean;
   organizations: OrgMembership[];
