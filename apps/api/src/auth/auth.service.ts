@@ -2,11 +2,14 @@ import {
   BadRequestException,
   Inject,
   Injectable,
+  HttpException,
+  HttpStatus,
   Logger,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { and, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, count, eq, gt, isNull, sql } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service';
 import {
   DUMMY_PASSWORD_HASH,
@@ -17,11 +20,13 @@ import {
   sha256,
   verifyPassword,
 } from '../common/crypto';
+import { AppConfig, CONFIG } from '../config';
 import { Database, InjectDb } from '../db/db.module';
 import { loginChallenges, memberships, organizations, refreshTokens, roles, trainers, users } from '../db/schema';
 import { accountRoleLabel, salutation, SYSTEM_NAME } from './account-label';
 import { MailerService } from './mailer.service';
 import { maskPhone, SmsService } from './sms.service';
+import { normalizeMobile, phoneHash } from '../training/phone';
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -37,6 +42,13 @@ interface ClientInfo {
 
 const INVALID_CREDENTIALS = 'E-posta veya şifre hatalı';
 
+/**
+ * DEMO hesabı herkese açık olduğu için SMS maliyeti ve kötüye kullanım sınırları: bir telefona 10 dakikada 3,
+ * günde 10 kod; demo hesabına toplam günde 100 kod.
+ */
+const DEMO_LIMITS = { perPhone10Min: 3, perPhoneDay: 10, totalDay: 100 };
+const TOO_MANY_DEMO = 'Çok fazla deneme yapıldı. Lütfen daha sonra tekrar deneyin.';
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -47,13 +59,14 @@ export class AuthService {
     private readonly mailer: MailerService,
     private readonly sms: SmsService,
     private readonly audit: AuditService,
+    @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
   /**
    * 1. adım: şifre doğrulanır, doğrulama kodu cep telefonuna SMS ile gönderilir (Erdal, 26.10.2026: tüm panel
    * girişlerinde). Cep telefonu kayıtlı olmayan hesapta kod e-postaya gider.
    */
-  async login(input: { email: string; password: string }, client: ClientInfo) {
+  async login(input: { email: string; password: string; phone?: string }, client: ClientInfo) {
     const user = await this.findUserByEmail(input.email);
     if (!user || !user.isActive) {
       // Kayıtlı olmayan adres de şifre doğrulaması kadar sürer; yanıt süresinden adresin sistemde olup olmadığı anlaşılamaz.
@@ -61,6 +74,8 @@ export class AuthService {
       await this.audit.record({ action: 'auth.login_failed', metadata: { email: input.email }, ...client });
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
+    // DEMO hesabının şifresi herkese açık; yanlış denemeler hesabı kilitleyip diğer ziyaretçileri engellemesin.
+    if (user.readOnly) return this.demoLogin(user, input, client);
     if (user.lockedUntil && user.lockedUntil > new Date()) {
       await this.audit.record({ action: 'auth.login_locked', userId: user.id, ...client });
       throw new UnauthorizedException('Hesap geçici olarak kilitlendi. Lütfen daha sonra tekrar deneyin.');
@@ -172,8 +187,92 @@ export class AuthService {
       .update(users)
       .set({ failedLoginCount: 0, lockedUntil: null })
       .where(eq(users.id, user.id));
-    await this.audit.record({ action: 'auth.login', userId: user.id, ...client });
+    await this.audit.record({
+      action: 'auth.login',
+      userId: user.id,
+      ...(challenge.phone ? { metadata: { demoPhone: maskPhone(challenge.phone) } } : {}),
+      ...client,
+    });
+    if (user.readOnly && challenge.phone) void this.notifyDemoLogin(challenge.phone);
     return this.issueTokens(user);
+  }
+
+  /**
+   * DEMO hesabı (Erdal, 11.12.2026): şifre doğruysa ziyaretçiden kendi cep telefonu istenir, doğrulama kodu
+   * o numaraya SMS ile gider. Hesap birçok ziyaretçi tarafından aynı anda kullanılabildiği için başka
+   * numaralara gönderilmiş kodlar geçersiz kılınmaz ve yanlış şifre hesabı kilitlemez.
+   */
+  private async demoLogin(user: typeof users.$inferSelect, input: { password: string; phone?: string }, client: ClientInfo) {
+    if (!(await verifyPassword(input.password, user.passwordHash))) {
+      await this.audit.record({ action: 'auth.login_failed', userId: user.id, ...client });
+      throw new UnauthorizedException(INVALID_CREDENTIALS);
+    }
+    if (!input.phone) return { phoneRequired: true as const, fullName: user.fullName };
+    const phone = normalizeMobile(input.phone);
+    if (!phone) throw new BadRequestException('Geçerli bir cep telefonu numarası girin (05XXXXXXXXX).');
+    if (!this.sms.available) throw new ServiceUnavailableException('SMS gönderilemiyor; demo girişi şu an kullanılamıyor.');
+
+    const hash = phoneHash(phone);
+    const now = Date.now();
+    const since = (ms: number) => gt(loginChallenges.createdAt, new Date(now - ms));
+    const [{ n: perPhone10Min }] = await this.db
+      .select({ n: count() })
+      .from(loginChallenges)
+      .where(and(eq(loginChallenges.phoneHash, hash), since(10 * 60 * 1000)));
+    const [{ n: perPhoneDay }] = await this.db
+      .select({ n: count() })
+      .from(loginChallenges)
+      .where(and(eq(loginChallenges.phoneHash, hash), since(24 * 3600 * 1000)));
+    const [{ n: totalDay }] = await this.db
+      .select({ n: count() })
+      .from(loginChallenges)
+      .where(and(eq(loginChallenges.userId, user.id), since(24 * 3600 * 1000)));
+    if (
+      perPhone10Min >= DEMO_LIMITS.perPhone10Min ||
+      perPhoneDay >= DEMO_LIMITS.perPhoneDay ||
+      totalDay >= DEMO_LIMITS.totalDay
+    ) {
+      await this.audit.record({ action: 'auth.demo_limited', userId: user.id, metadata: { phone: maskPhone(phone) }, ...client });
+      throw new HttpException(TOO_MANY_DEMO, HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    // Yalnızca aynı numaraya gönderilmiş önceki kodlar geçersiz olur.
+    await this.db
+      .update(loginChallenges)
+      .set({ consumedAt: new Date() })
+      .where(and(eq(loginChallenges.userId, user.id), eq(loginChallenges.phoneHash, hash), isNull(loginChallenges.consumedAt)));
+    const code = generateNumericCode();
+    const [challenge] = await this.db
+      .insert(loginChallenges)
+      .values({ userId: user.id, codeHash: sha256(code), expiresAt: new Date(now + CODE_TTL_MS), phone, phoneHash: hash })
+      .returning({ id: loginChallenges.id });
+    try {
+      await this.sms.send({ to: phone, text: `KVK Uyum demo giriş kodunuz: ${code}\nKod 10 dakika geçerlidir, kimseyle paylaşmayın.` });
+    } catch (err) {
+      this.logger.error(`Demo giriş kodu SMS ile gönderilemedi: ${err}`);
+      await this.db.delete(loginChallenges).where(eq(loginChallenges.id, challenge.id));
+      throw new ServiceUnavailableException('SMS gönderilemedi. Lütfen numarayı kontrol edip tekrar deneyin.');
+    }
+    await this.audit.record({ action: 'auth.code_sent', userId: user.id, metadata: { channel: 'sms', demoPhone: maskPhone(phone) }, ...client });
+    return {
+      challengeId: challenge.id,
+      expiresInSeconds: CODE_TTL_MS / 1000,
+      channel: 'sms' as const,
+      destination: maskPhone(phone),
+      fullName: user.fullName,
+      roleLabel: await accountRoleLabel(this.db, user.id),
+    };
+  }
+
+  /** DEMO girişini Erdal'a SMS ile bildirir; bildirim gitmese de giriş etkilenmez. */
+  private async notifyDemoLogin(visitorPhone: string) {
+    const to = this.config.demoNotifyPhone ? normalizeMobile(this.config.demoNotifyPhone) : null;
+    if (!to || !this.sms.available) return;
+    try {
+      await this.sms.send({ to, text: `KVKUYUM - Yeni bir demo kullanıcısı ${visitorPhone} cep telefonuyla giriş yaptı` });
+    } catch (err) {
+      this.logger.error(`Demo giriş bildirimi SMS ile gönderilemedi: ${err}`);
+    }
   }
 
   async refresh(refreshToken: string) {

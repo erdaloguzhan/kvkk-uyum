@@ -20,6 +20,8 @@ const envSchema = z.object({
   VERIMOR_USERNAME: z.string().optional(),
   VERIMOR_PASSWORD: z.string().optional(),
   SMS_HEADER: z.string().default('KVK UYUM'),
+  /** DEMO hesabıyla her girişte bilgi SMS'i gidecek cep telefonu (Erdal, 11.12.2026). Boşsa bildirim gitmez. */
+  DEMO_NOTIFY_PHONE: z.string().optional(),
 });
 
 export interface AppConfig {
@@ -41,6 +43,8 @@ export interface AppConfig {
   verimor?: { username: string; password: string };
   /** SMS başlığı (gönderici adı); Verimor'da kayıtlı olmalı. */
   smsHeader: string;
+  /** DEMO hesabıyla giriş yapıldığında bildirim SMS'inin gideceği cep telefonu. */
+  demoNotifyPhone?: string;
 }
 
 export const CONFIG = Symbol('CONFIG');
@@ -62,6 +66,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       .filter(Boolean),
     verimor: e.VERIMOR_USERNAME && e.VERIMOR_PASSWORD ? { username: e.VERIMOR_USERNAME, password: e.VERIMOR_PASSWORD } : undefined,
     smsHeader: e.SMS_HEADER,
+    demoNotifyPhone: e.DEMO_NOTIFY_PHONE || undefined,
   };
 }
 

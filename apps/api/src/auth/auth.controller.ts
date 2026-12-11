@@ -13,6 +13,8 @@ import { PasswordResetService, RESET_CODE_TTL_MS } from './password-reset.servic
 const loginBody = z.object({
   email: z.email().max(254),
   password: z.string().min(1).max(128),
+  /** Yalnızca DEMO hesabında: ziyaretçinin doğrulama kodunu alacağı kendi cep telefonu. */
+  phone: z.string().max(30).optional(),
   captchaToken: z.string().max(2000).optional(),
 });
 const verifyBody = z.object({ challengeId: z.uuid(), code: z.string().regex(/^\d{6}$/) });

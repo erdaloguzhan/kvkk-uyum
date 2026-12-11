@@ -6,6 +6,10 @@ import { loadTrainingContent } from '../src/scripts/egitim-icerik-yukle';
 import { createApp } from './helpers';
 
 const PHONE = '05329998877';
+const NOTIFY = '05305453880';
+process.env.DEMO_NOTIFY_PHONE = NOTIFY;
+
+const smsTo = (app: INestApplication, to: string) => [...app.get(SmsService).outbox].reverse().find((m) => m.to === to);
 
 describe('DEMO hesabı (salt okunur) ve demo verisi', () => {
   let app: INestApplication;
@@ -19,13 +23,21 @@ describe('DEMO hesabı (salt okunur) ve demo verisi', () => {
     await loadTrainingContent(process.env.DATABASE_URL!, { log: () => undefined }).catch((e: Error) => {
       if (!/zaten alt konu/.test(e.message)) throw e;
     });
-    await loadDemo(process.env.DATABASE_URL!, { phone: PHONE, log: (l) => lines.push(l) });
+    await loadDemo(process.env.DATABASE_URL!, { log: (l) => lines.push(l) });
 
     const server = app.getHttpServer();
-    const login = await request(server).post('/api/v1/auth/login').send({ email: DEMO_EMAIL, password: DEMO_PASSWORD }).expect(200);
+    // Şifre doğruysa önce ziyaretçinin cep telefonu istenir.
+    const first = await request(server).post('/api/v1/auth/login').send({ email: DEMO_EMAIL, password: DEMO_PASSWORD }).expect(200);
+    expect(first.body).toMatchObject({ phoneRequired: true });
+    expect(first.body.challengeId).toBeUndefined();
+
+    const login = await request(server)
+      .post('/api/v1/auth/login')
+      .send({ email: DEMO_EMAIL, password: DEMO_PASSWORD, phone: '0532 999 88 77' })
+      .expect(200);
     expect(login.body.channel).toBe('sms');
-    const sms = [...app.get(SmsService).outbox].reverse().find((m) => m.to === PHONE)!;
-    const code = /(\d{6})/.exec(sms.text)![1];
+    const code = /(\d{6})/.exec(smsTo(app, PHONE)!.text)![1];
+    expect(smsTo(app, NOTIFY)).toBeUndefined();
     const verify = await request(server).post('/api/v1/auth/verify').send({ challengeId: login.body.challengeId, code }).expect(200);
     token = verify.body.accessToken;
   });
@@ -75,6 +87,29 @@ describe('DEMO hesabı (salt okunur) ve demo verisi', () => {
     expect(requests[0].status).toBe('answered');
   });
 
+  it('girişte Erdal\'a ziyaretçinin numarasıyla bildirim SMS\'i gider', async () => {
+    await new Promise((r) => setTimeout(r, 100));
+    expect(smsTo(app, NOTIFY)!.text).toBe(`KVKUYUM - Yeni bir demo kullanıcısı ${PHONE} cep telefonuyla giriş yaptı`);
+  });
+
+  it('iki ziyaretçi aynı anda girebilir; yanlış şifre hesabı kilitlemez; numara başına sınır var', async () => {
+    const server = app.getHttpServer();
+    const send = (phone: string, password = DEMO_PASSWORD) =>
+      request(server).post('/api/v1/auth/login').send({ email: DEMO_EMAIL, password, phone });
+    for (let i = 0; i < 6; i++) await send('05321112233', 'yanlis').expect(401);
+    const a = await send('05321112233').expect(200);
+    const codeA = /(\d{6})/.exec(smsTo(app, '05321112233')!.text)![1];
+    const b = await send('05324445566').expect(200);
+    // B'nin kodu A'nın kodunu geçersiz kılmaz.
+    await request(server).post('/api/v1/auth/verify').send({ challengeId: a.body.challengeId, code: codeA }).expect(200);
+    expect(b.body.challengeId).toBeDefined();
+
+    await send('05324445566').expect(200);
+    await send('05324445566').expect(200);
+    await send('05324445566').expect(429);
+    await send('12345').expect(400);
+  });
+
   it('hiçbir değişiklik yapamaz', async () => {
     const server = app.getHttpServer();
     const auth = { Authorization: `Bearer ${token}`, 'X-Organization-Id': orgId };
@@ -97,8 +132,8 @@ describe('DEMO hesabı (salt okunur) ve demo verisi', () => {
   });
 
   it('yeniden yükleme --yeniden ister; --yeniden ile baştan kurulur', async () => {
-    await expect(loadDemo(process.env.DATABASE_URL!, { phone: PHONE, log: () => undefined })).rejects.toThrow(/--yeniden/);
-    const r = await loadDemo(process.env.DATABASE_URL!, { phone: PHONE, replace: true, log: () => undefined });
+    await expect(loadDemo(process.env.DATABASE_URL!, { log: () => undefined })).rejects.toThrow(/--yeniden/);
+    const r = await loadDemo(process.env.DATABASE_URL!, { replace: true, log: () => undefined });
     expect(r?.organizationId).not.toBe(orgId);
     await loadDemo(process.env.DATABASE_URL!, { removeOnly: true, log: () => undefined });
   });

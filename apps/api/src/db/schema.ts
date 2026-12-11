@@ -141,6 +141,12 @@ export const loginChallenges = pgTable('login_challenges', {
   attempts: integer('attempts').notNull().default(0),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   consumedAt: timestamp('consumed_at', { withTimezone: true }),
+  /**
+   * Yalnızca DEMO hesabında: girişi yapan ziyaretçinin kendi yazdığı cep telefonu (kod buna gider; Erdal'a
+   * bildirilir). Şifreli; sınırlama sayımları `phone_hash` ile yapılır.
+   */
+  phone: encryptedText('phone'),
+  phoneHash: text('phone_hash'),
   createdAt: createdAt(),
 });
 

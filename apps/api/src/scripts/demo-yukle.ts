@@ -2,15 +2,15 @@
  * Salt okunur DEMO kullanıcısını ve örnek (hayali) verilerle dolu bir demo kuruluşu oluşturur (Erdal, 11.12.2026).
  *
  * Sunucuda:
- *   docker compose -f docker-compose.prod.yml exec api node dist/scripts/demo-yukle.js --telefon 05XXXXXXXXX
+ *   docker compose -f docker-compose.prod.yml -f docker-compose.offsite.yml exec api node dist/scripts/demo-yukle.js
  *
  * Seçenekler:
- *   --telefon 05…  Giriş doğrulama kodunun SMS ile gideceği cep telefonu (zorunlu, --eposta ile kod e-postaya da gidebilir).
- *   --eposta …     Demo hesabının kullanıcı adı (varsayılan demo@kvkuyum.com.tr). Telefon yoksa kod bu adrese gider.
+ *   --eposta …     Demo hesabının kullanıcı adı (varsayılan demo@kvkuyum.com.tr).
  *   --yeniden      Demo kuruluşu ve demo kullanıcısı zaten varsa silip baştan oluşturur.
  *   --sil          Demo kuruluşu ve demo kullanıcısını siler, yenisini oluşturmaz.
  *
- * Kullanıcının şifresi "DEMO"dur. Bu şifre şifre politikasına (en az 10 karakter, harf + rakam) uymaz; yalnızca
+ * Girişte ziyaretçi kendi cep telefonunu yazar; doğrulama kodu o numaraya gider ve DEMO_NOTIFY_PHONE'a bilgi SMS'i
+ * gider (bkz. AuthService.demoLogin). Kullanıcının şifresi "DEMO"dur. Bu şifre şifre politikasına (en az 10 karakter, harf + rakam) uymaz; yalnızca
  * bu salt okunur hesap için bilerek doğrudan yazılır. Hesap hiçbir şeyi değiştiremediği için şifresini de
  * değiştiremez ve "Şifremi unuttum" ile sıfırlayamaz.
  *
@@ -33,7 +33,6 @@ import type { Database } from '../db/db.module';
 import * as schema from '../db/schema';
 import { DocumentsService } from '../documents/documents.service';
 import { TemplatesService } from '../templates/templates.service';
-import { normalizeMobile } from '../training/phone';
 
 const {
   auditLogs,
@@ -66,7 +65,6 @@ const TRAINING_NAME = 'KVKK Farkındalık Eğitimi';
 
 export interface DemoOptions {
   email?: string;
-  phone?: string | null;
   /** Varsa silip yeniden oluşturur. */
   replace?: boolean;
   /** Yalnızca siler. */
@@ -81,14 +79,6 @@ type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 export async function loadDemo(databaseUrl: string, opts: DemoOptions = {}) {
   const log = opts.log ?? ((l: string) => console.log(l));
   const email = (opts.email ?? DEMO_EMAIL).trim().toLowerCase();
-  const phone = opts.phone ? normalizeMobile(opts.phone) : null;
-  if (opts.phone && !phone) throw new Refused(`Cep telefonu 05XXXXXXXXX biçiminde olmalı: ${opts.phone}`);
-  if (!opts.removeOnly && !phone && email === DEMO_EMAIL) {
-    throw new Refused(
-      `Doğrulama kodunun gideceği yer yok: ${DEMO_EMAIL} adresine e-posta gelmiyor. --telefon 05XXXXXXXXX verin ` +
-        '(veya --eposta ile kodu alabileceğiniz bir adres).',
-    );
-  }
 
   const pool = new Pool({ connectionString: databaseUrl });
   const db: Database = drizzle(pool, { schema });
@@ -112,7 +102,7 @@ export async function loadDemo(databaseUrl: string, opts: DemoOptions = {}) {
       }
       if (opts.removeOnly) return null;
 
-      return await createDemo(tx, email, phone, log);
+      return await createDemo(tx, email, log);
     });
   } finally {
     await pool.end();
@@ -128,7 +118,7 @@ async function removeDemo(tx: Tx, userId: string | null, orgIds: string[]) {
   if (userId) await tx.delete(users).where(eq(users.id, userId));
 }
 
-async function createDemo(tx: Tx, email: string, phone: string | null, log: (l: string) => void) {
+async function createDemo(tx: Tx, email: string, log: (l: string) => void) {
   const config = loadConfig();
   const audit = new AuditService(tx as unknown as Database);
   const docs = new DocumentsService(tx as unknown as Database, audit, new TemplatesService(tx as unknown as Database, config, audit));
@@ -136,7 +126,7 @@ async function createDemo(tx: Tx, email: string, phone: string | null, log: (l: 
   // --- Kullanıcı ve kuruluş -------------------------------------------------------------------
   const [user] = await tx
     .insert(users)
-    .values({ email, fullName: DEMO_FULL_NAME, passwordHash: await hashPassword(DEMO_PASSWORD), phone, readOnly: true })
+    .values({ email, fullName: DEMO_FULL_NAME, passwordHash: await hashPassword(DEMO_PASSWORD), readOnly: true })
     .returning({ id: users.id });
   const uid = user.id;
 
@@ -441,7 +431,7 @@ async function createDemo(tx: Tx, email: string, phone: string | null, log: (l: 
   log('İlgili kişi başvurusu: B-0001 (cevaplandı).');
 
   await tx.insert(auditLogs).values({ action: 'demo.loaded', organizationId: orgId, userId: uid, entityType: 'organization', entityId: orgId });
-  return { organizationId: orgId, userId: uid, email, phone, documents: setup.created.length };
+  return { organizationId: orgId, userId: uid, email, documents: setup.created.length };
 }
 
 /**
@@ -552,7 +542,7 @@ if (require.main === module) {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL tanımlı değil');
   const removeOnly = args.includes('--sil');
-  loadDemo(url, { phone: arg('--telefon'), email: arg('--eposta'), replace: args.includes('--yeniden'), removeOnly })
+  loadDemo(url, { email: arg('--eposta'), replace: args.includes('--yeniden'), removeOnly })
     .then((r) => {
       if (!r) {
         console.log('Demo kuruluşu ve demo kullanıcısı silindi.');
@@ -560,7 +550,7 @@ if (require.main === module) {
       }
       console.log(
         `\nTamamlandı. Giriş: kullanıcı adı ${r.email}, şifre ${DEMO_PASSWORD}. ` +
-          `Doğrulama kodu ${r.phone ? `${r.phone.slice(0, 4)} *** ** ${r.phone.slice(-2)} numarasına SMS ile` : `${r.email} adresine`} gider.`,
+          'Girişte ziyaretçi kendi cep telefonunu yazar, doğrulama kodu o numaraya SMS ile gider.',
       );
     })
     .catch((err) => {
